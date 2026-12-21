@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>¿Quién es mi amigo secreto? Arma el rompecabezas</title>
+<meta name="description" content="Arma el rompecabezas para descubrir quién es mi amigo secreto. El primero en terminar gana un premio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c2f24;--bg2:#14503b;--cream:#fff8ec;--ink:#2a1f14;--muted:#6b5b4a;--red:#d63a2f;--red-d:#a92920;--gold:#f4b942;--line:#e9dcc6;--r:18px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;font-family:Nunito,system-ui,sans-serif;color:var(--cream);background:radial-gradient(1200px 600px at 50% -10%,var(--bg2),var(--bg));background-attachment:fixed}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;margin:0;line-height:1.1}
+button,input{font:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<style>
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.snow i{position:absolute;top:-10px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:.7;animation:fall var(--d) linear var(--dl) infinite}
+@keyframes fall{to{transform:translate(var(--x),105vh)}}
+main{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:28px 16px 64px}
+.hero{text-align:center;padding:12px 0 22px}
+.kicker{display:inline-block;margin:0 0 12px;padding:6px 14px;border-radius:99px;background:rgba(244,185,66,.16);color:var(--gold);font-weight:800;font-size:.85rem;letter-spacing:.04em}
+.hero h1{font-size:clamp(2.1rem,8vw,3.4rem);font-weight:700;text-wrap:balance}
+.hero h1 span{color:var(--gold)}
+.lede{margin:14px auto 0;max-width:34ch;font-size:1.1rem;opacity:.92;text-wrap:balance}
+</style>
+<main>
+  <header class="hero">
+    <p class="kicker" id="kicker">Amigo secreto</p>
+    <h1>¿Quién es mi <span>amigo secreto</span>?</h1>
+    <p class="lede">Arma el rompecabezas para descubrirlo. <b>El primero en completarlo se lleva un premio.</b></p>
+  </header>
+
+<style>
+.card{background:var(--cream);color:var(--ink);border-radius:var(--r);padding:20px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.card + .card,.card + section,section + .card{margin-top:16px}
+.prize{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:linear-gradient(90deg,#fde7b0,#fff2cf);border:1px solid #f0d28a;margin-bottom:16px}
+.prize .em{font-size:2rem;line-height:1}
+.prize small{display:block;color:var(--muted);font-weight:600}
+.prize strong{font-family:Fredoka,sans-serif;font-size:1.2rem}
+.steps{margin:0 0 18px;padding:0;list-style:none;counter-reset:s;display:grid;gap:10px}
+.steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start}
+.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;display:grid;place-items:center;font-size:.9rem}
+label.f{display:block;font-weight:800;margin-bottom:6px}
+input[type=text]{width:100%;padding:13px 14px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink);font-size:1.05rem}
+input[type=text]:focus{border-color:var(--gold);outline:none;box-shadow:0 0 0 3px rgba(244,185,66,.4)}
+.err{color:var(--red-d);font-weight:700;margin:6px 0 0;font-size:.92rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;border:0;border-radius:14px;background:var(--red);color:#fff;font-weight:800;font-size:1.05rem;cursor:pointer;box-shadow:0 4px 0 var(--red-d);transition:transform .08s}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--red-d)}
+.btn.block{width:100%;margin-top:14px}
+.btn.ghost{background:transparent;color:var(--cream);box-shadow:none;border:2px solid rgba(255,248,236,.4);min-height:40px;padding:6px 14px;font-size:.95rem}
+.sample{margin:12px 0 0;padding:8px 12px;border-radius:10px;background:#eef3ff;color:#27406e;font-size:.88rem}
+</style>
+  <section id="intro" class="card">
+    <div class="prize"><span class="em" aria-hidden="true">🎁</span><div><small>Premio para el primero en terminar</small><strong id="prize">Premio sorpresa</strong></div></div>
+    <ol class="steps">
+      <li><span>Escribe tu nombre para que todos vean tu tiempo.</span></li>
+      <li><span>Toca dos piezas para cambiarlas de lugar, o arrástralas.</span></li>
+      <li><span>Cuando encajen todas, se revela quién es.</span></li>
+    </ol>
+    <label class="f" for="nm">Tu nombre</label>
+    <input id="nm" type="text" maxlength="30" autocomplete="given-name" placeholder="Ej. Lucía">
+    <p class="err" id="nmErr" hidden>Escribe tu nombre para empezar.</p>
+    <button class="btn block" id="go" type="button">¡Empezar el rompecabezas!</button>
+    <p class="sample" id="sample" hidden>Modo de prueba: todavía no se cargó la foto real, por eso ves una imagen de ejemplo.</p>
+  </section>
+
+<style>
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+.chip{padding:8px 14px;border-radius:99px;background:rgba(255,248,236,.12);font-weight:800}
+.chip b{font-family:Fredoka,sans-serif;font-size:1.15rem;color:var(--gold);font-variant-numeric:tabular-nums}
+#stage{display:flex;justify-content:center}
+#puzzle{position:relative;border-radius:12px;background:rgba(0,0,0,.28);box-shadow:0 12px 32px rgba(0,0,0,.4);touch-action:none;user-select:none;-webkit-user-select:none}
+.piece{position:absolute;left:0;top:0;background-repeat:no-repeat;cursor:grab;transition:transform .22s ease,box-shadow .2s;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 0 0 2px rgba(0,0,0,.18);touch-action:none}
+.piece.ok{box-shadow:inset 0 0 0 2px rgba(244,185,66,.9)}
+.piece.sel{z-index:4;box-shadow:inset 0 0 0 4px var(--gold),0 6px 18px rgba(0,0,0,.45);transform-origin:center}
+.piece.drag{z-index:6;transition:none;cursor:grabbing;box-shadow:0 14px 28px rgba(0,0,0,.5),inset 0 0 0 3px #fff}
+#puzzle.solved .piece{box-shadow:none;transition:none}
+.hint{margin:12px 0 0;text-align:center;opacity:.85;font-size:.95rem}
+</style>
+  <section id="game" hidden>
+    <div class="bar">
+      <span class="chip">⏱ <b id="clock">0:00</b></span>
+      <span class="chip" aria-live="polite"><b id="prog">0</b> de <span id="tot">16</span> en su lugar</span>
+      <button class="btn ghost" id="quit" type="button">Salir</button>
+    </div>
+    <div id="stage"><div id="puzzle" role="group" aria-label="Rompecabezas"></div></div>
+    <p class="hint">Toca una pieza y luego otra para cambiarlas. En el celular también puedes arrastrar.</p>
+  </section>
+
+<style>
+#win .card{text-align:center}
+#win h2{font-size:clamp(1.7rem,6vw,2.3rem);color:var(--red-d)}
+#reveal{margin:16px auto 0;width:100%;max-width:520px;border-radius:14px;overflow:hidden;box-shadow:0 10px 26px rgba(0,0,0,.3);background-size:cover;background-position:center}
+.who{margin:16px 0 0;color:var(--muted);font-weight:700}
+.who b{display:block;font-family:Fredoka,sans-serif;font-size:clamp(1.8rem,7vw,2.6rem);color:var(--ink);margin-top:2px}
+.rank{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:#f3ead8;font-weight:700}
+.rank.first{background:linear-gradient(90deg,#fde7b0,#ffe08a);color:#5b3a00}
+.stats{margin:10px 0 0;color:var(--muted);font-weight:600}
+#win .btn{margin-top:14px}
+</style>
+  <section id="win" hidden>
+    <div class="card">
+      <h2 id="winTitle">¡Lo lograste!</h2>
+      <div id="reveal" role="img" aria-label="Foto de mi amigo secreto"></div>
+      <p class="who"><span id="revealLine"></span><b id="revealName"></b></p>
+      <p class="sample" id="sample2" hidden>Imagen de ejemplo: aquí aparecerá la foto y el nombre reales.</p>
+      <p class="rank" id="rank">Guardando tu resultado…</p>
+      <p class="stats" id="stats"></p>
+      <button class="btn" id="again" type="button">Volver al inicio</button>
+    </div>
+  </section>
+
+<style>
+.lb h2{font-size:1.35rem;margin-bottom:4px}
+.lb p.sub{margin:0 0 12px;color:var(--muted);font-weight:600}
+.lb ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lb li{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:#f6efe0}
+.lb li.me{outline:2px solid var(--gold)}
+.lb li.top{background:linear-gradient(90deg,#fde7b0,#ffe9a8)}
+.lb .pos{font-family:Fredoka,sans-serif;font-weight:700;font-size:1.1rem;text-align:center}
+.lb .nm{font-weight:800;overflow-wrap:anywhere}
+.lb .nm small{display:block;color:var(--muted);font-weight:600}
+.lb .tm{font-variant-numeric:tabular-nums;font-weight:800;text-align:right}
+.lb .tm small{display:block;color:var(--muted);font-weight:600}
+.lb .empty{color:var(--muted);font-weight:600;padding:6px 0}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+</style>
+  <section class="card lb" id="lbWrap" style="margin-top:16px">
+    <h2>Ya lo armaron</h2>
+    <p class="sub" id="lbSub">El primero de la lista se lleva el premio.</p>
+    <ol id="lb"></ol>
+    <p class="empty" id="lbMsg">Cargando la tabla…</p>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script>
+(()=>{
+const C=Object.assign({hostName:"el anfitrión",kicker:"Amigo secreto",prize:"Premio sorpresa",revealName:"",revealLine:"¡Sorpresa!",image:"",cols:4,rows:4,firebaseProject:"",firebaseKey:""},window.CONFIG||{});
+const $=id=>document.getElementById(id);
+const N=C.cols*C.rows;
+let imgSrc="",ratio=4/3,isSample=false;
+let phase="intro",name="",slots=[],startedAt=0,moves=0,timerId=0,W=0,H=0,pw=0,ph=0,els=[],sel=null,drag=null,saved="",result=null;
+function playerId(){try{let i=localStorage.getItem("puz-id");if(!i){i=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());localStorage.setItem("puz-id",i)}return i}catch(e){return"t"+Date.now()}}
+const PID=C.firebaseProject||"",KEY=C.firebaseKey||"";
+const live=!!(PID&&KEY);
+const DB="https://firestore.googleapis.com/v1/projects/"+PID+"/databases/(default)/documents";
+let uid=playerId(),lastDocs=null;
+
+/* ---------- textos de la config ---------- */
+$("kicker").textContent=C.kicker;
+$("prize").textContent=C.prize;
+$("tot").textContent=N;
+try{const n=localStorage.getItem("puz-name");if(n)$("nm").value=n}catch(e){}
+
+/* ---------- nieve ---------- */
+(()=>{const s=$("snow");for(let i=0;i<26;i++){const f=document.createElement("i");f.style.cssText=`left:${Math.random()*100}%;--s:${3+Math.random()*5}px;--d:${9+Math.random()*10}s;--dl:-${Math.random()*14}s;--x:${(Math.random()-.5)*120}px`;s.appendChild(f)}})();
+
+/* ---------- imagen ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function placeholder(){
+  const w=1200,h=900,c=document.createElement("canvas");c.width=w;c.height=h;
+  const g=c.getContext("2d"),r=rng(7),gr=g.createLinearGradient(0,0,w,h);
+  gr.addColorStop(0,"#d63a2f");gr.addColorStop(.5,"#f4b942");gr.addColorStop(1,"#1d7a57");
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+  const cols=["#fff8ec","#0c2f24","#d63a2f","#f4b942","#2b6fd6"];
+  for(let i=0;i<80;i++){g.globalAlpha=.25+r()*.4;g.fillStyle=cols[i%5];const x=r()*w,y=r()*h,s=30+r()*120;g.beginPath();if(i%3===0)g.rect(x,y,s,s);else g.arc(x,y,s/2,0,7);g.fill()}
+  g.globalAlpha=1;g.fillStyle="#fff8ec";g.font="bold 640px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText("?",w/2,h/2+30);
+  return c.toDataURL("image/jpeg",.88);
+}
+function loadImage(){
+  return new Promise(res=>{
+    const fallback=()=>{isSample=true;imgSrc=placeholder();ratio=4/3;res()};
+    if(!C.image)return fallback();
+    const im=new Image();
+    im.onload=()=>{imgSrc=C.image;ratio=Math.min(2,Math.max(.5,im.naturalWidth/im.naturalHeight));res()};
+    im.onerror=fallback;
+    im.src=C.image;
+  });
+}
+
+/* ---------- pantallas ---------- */
+function show(p){phase=p;for(const id of["intro","game","win"])$(id).hidden=id!==p;window.scrollTo({top:0})}
+const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const tod=t=>new Date(t).toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+
+/* ---------- tablero ---------- */
+const puzzle=$("puzzle");
+function size(){
+  const avail=Math.min($("stage").clientWidth||360,640),maxH=Math.max(260,innerHeight*.62);
+  let w=Math.min(avail,maxH*ratio);
+  pw=Math.floor(w/C.cols);W=pw*C.cols;ph=Math.floor((W/ratio)/C.rows);H=ph*C.rows;
+  puzzle.style.width=W+"px";puzzle.style.height=H+"px";
+}
+function applySizes(){
+  size();
+  els.forEach((el,p)=>{
+    el.style.width=pw+"px";el.style.height=ph+"px";
+    el.style.backgroundSize=W+"px "+H+"px";
+    el.style.backgroundPosition=`-${(p%C.cols)*pw}px -${Math.floor(p/C.cols)*ph}px`;
+  });
+  layout();
+}
+const posOf=s=>[(s%C.cols)*pw,Math.floor(s/C.cols)*ph];
+function layout(){
+  let ok=0;
+  slots.forEach((p,s)=>{
+    const el=els[p],[x,y]=posOf(s);
+    if(!el.classList.contains("drag"))el.style.transform=`translate(${x}px,${y}px)`;
+    const good=p===s;if(good)ok++;el.classList.toggle("ok",good);
+  });
+  $("prog").textContent=ok;
+  return ok;
+}
+function build(){
+  puzzle.textContent="";puzzle.classList.remove("solved");els=[];sel=null;
+  for(let p=0;p<N;p++){
+    const el=document.createElement("div");
+    el.className="piece";el.dataset.p=p;el.tabIndex=0;el.setAttribute("role","button");el.setAttribute("aria-label","Pieza "+(p+1));
+    el.style.backgroundImage=`url("${imgSrc}")`;
+    puzzle.appendChild(el);els.push(el);
+  }
+  applySizes();
+}
+function shuffle(){
+  let a;
+  do{a=[...Array(N).keys()];for(let i=N-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}}while(a.some((p,i)=>p===i));
+  slots=a;
+}
+function swap(a,b){
+  if(a===b)return;
+  [slots[a],slots[b]]=[slots[b],slots[a]];moves++;
+  if(sel!==null){els[sel].classList.remove("sel");sel=null}
+  if(layout()===N)win();
+}
+function tap(p){
+  if(sel===null){sel=p;els[p].classList.add("sel");return}
+  if(sel===p){els[p].classList.remove("sel");sel=null;return}
+  swap(slots.indexOf(sel),slots.indexOf(p));
+}
+puzzle.addEventListener("pointerdown",e=>{
+  const el=e.target.closest(".piece");if(!el||phase!=="game")return;
+  const p=+el.dataset.p,s=slots.indexOf(p),[bx,by]=posOf(s);
+  el.setPointerCapture(e.pointerId);
+  drag={el,p,s,sx:e.clientX,sy:e.clientY,bx,by,moved:false};
+});
+puzzle.addEventListener("pointermove",e=>{
+  if(!drag)return;
+  const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
+  if(!drag.moved&&Math.hypot(dx,dy)>6){drag.moved=true;drag.el.classList.add("drag")}
+  if(drag.moved)drag.el.style.transform=`translate(${drag.bx+dx}px,${drag.by+dy}px)`;
+});
+function endDrag(e,cancel){
+  if(!drag)return;const d=drag;drag=null;
+  d.el.classList.remove("drag");
+  if(d.moved&&!cancel){
+    const r=puzzle.getBoundingClientRect();
+    const c=Math.min(C.cols-1,Math.max(0,Math.floor((e.clientX-r.left)/pw)));
+    const rw=Math.min(C.rows-1,Math.max(0,Math.floor((e.clientY-r.top)/ph)));
+    const t=rw*C.cols+c;
+    if(t!==d.s)swap(d.s,t);else layout();
+  }else if(!d.moved&&!cancel){tap(d.p);layout()}
+  else layout();
+}
+puzzle.addEventListener("pointerup",e=>endDrag(e,false));
+puzzle.addEventListener("pointercancel",e=>endDrag(e,true));
+puzzle.addEventListener("keydown",e=>{
+  if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("piece")){e.preventDefault();tap(+e.target.dataset.p);layout()}
+});
+addEventListener("resize",()=>{if(phase==="game")applySizes()});
+
+/* ---------- partida ---------- */
+function tick(){$("clock").textContent=fmt(Date.now()-startedAt)}
+function begin(restore){
+  show("game");
+  if(restore){slots=restore.slots;startedAt=restore.startedAt;moves=restore.moves||0}
+  else{shuffle();startedAt=Date.now();moves=0}
+  build();tick();clearInterval(timerId);timerId=setInterval(tick,500);
+}
+function start(){
+  name=$("nm").value.trim();
+  if(!name){$("nmErr").hidden=false;$("nm").focus();return}
+  $("nmErr").hidden=true;
+  try{localStorage.setItem("puz-name",name)}catch(e){}
+  begin(null);
+}
+function win(){
+  clearInterval(timerId);
+  const finishedAt=Date.now();
+  result={finishedAt,durationMs:finishedAt-startedAt};
+  phase="done";puzzle.classList.add("solved");
+  setTimeout(()=>{showWin();submit()},900);
+}
+function showWin(){
+  show("win");saved="";
+  $("winTitle").textContent="¡Lo lograste, "+name+"!";
+  const rv=$("reveal");rv.style.backgroundImage=`url("${imgSrc}")`;rv.style.aspectRatio=String(ratio);
+  $("revealLine").textContent=C.revealLine;
+  $("revealName").textContent=C.revealName||"(el nombre aparecerá aquí)";
+  $("sample2").hidden=!isSample;
+  $("stats").textContent=`Tiempo: ${fmt(result.durationMs)} · Cambios: ${moves}`;
+  updateRank();confetti();
+}
+async function submit(){
+  if(!live){saved="offline";updateRank();return}
+  try{
+    const body={writes:[{update:{name:`projects/${PID}/databases/(default)/documents/finishers/${uid}`,fields:{name:{stringValue:name},durationMs:{integerValue:String(result.durationMs)},moves:{integerValue:String(moves)}}},updateTransforms:[{fieldPath:"finishedAt",setToServerValue:"REQUEST_TIME"}],currentDocument:{exists:false}}]};
+    const r=await fetch(DB+":commit?key="+encodeURIComponent(KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    let dup=false;
+    if(!r.ok&&(r.status===400||r.status===409)){const t=await r.text();dup=/ALREADY_EXISTS|FAILED_PRECONDITION/.test(t)}
+    saved=(r.ok||dup)?"ok":"offline";
+  }catch(e){saved="offline"}
+  await refresh();updateRank();
+}
+function updateRank(){
+  if(phase!=="win")return;
+  const el=$("rank");el.className="rank";
+  if(saved==="ok"&&lastDocs){
+    const i=lastDocs.findIndex(d=>d.player_id===uid);
+    if(i===0){el.classList.add("first");el.textContent=`🏆 ¡Fuiste el primero! Reclama tu premio con ${C.hostName}: ${C.prize}.`;return}
+    if(i>0){el.textContent=`Quedaste en el lugar ${i+1} de ${lastDocs.length}. El premio es para ${lastDocs[0].name||"el primero"}.`;return}
+  }
+  if(saved==="offline"){el.textContent=`No pude guardar tu resultado en la tabla. Muéstrale esta pantalla a ${C.hostName}: ${name}, terminó a las ${tod(result.finishedAt)}.`;return}
+  el.textContent="Guardando tu resultado…";
+}
+$("go").addEventListener("click",start);
+$("nm").addEventListener("keydown",e=>{if(e.key==="Enter")start()});
+$("quit").addEventListener("click",()=>{clearInterval(timerId);show("intro")});
+$("again").addEventListener("click",()=>show("intro"));
+
+/* ---------- tabla en vivo ---------- */
+function renderLb(){
+  const ol=$("lb");ol.textContent="";
+  const docs=lastDocs||[];
+  $("lbMsg").hidden=docs.length>0;
+  if(!docs.length)$("lbMsg").textContent="Nadie lo ha armado todavía. ¡Sé el primero!";
+  docs.forEach((d,i)=>{
+    const v=d,li=document.createElement("li");
+    if(i===0)li.className="top";if(d.player_id===uid)li.classList.add("me");
+    const pos=document.createElement("span");pos.className="pos";pos.textContent=i===0?"🏆":String(i+1);
+    const nm=document.createElement("span");nm.className="nm";nm.textContent=String(v.name||"Alguien").slice(0,30);
+    if(i===0){const s=document.createElement("small");s.textContent="Se lleva el premio";nm.appendChild(s)}
+    const tm=document.createElement("span");tm.className="tm";tm.textContent=fmt(+v.duration_ms||0);
+    const s2=document.createElement("small");s2.textContent="terminó "+tod(Date.parse(v.finished_at)||0);tm.appendChild(s2);
+    li.append(pos,nm,tm);ol.appendChild(li);
+  });
+}
+async function refresh(){
+  try{
+    const r=await fetch(DB+":runQuery?key="+encodeURIComponent(KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{from:[{collectionId:"finishers"}],orderBy:[{field:{fieldPath:"finishedAt"},direction:"ASCENDING"}],limit:100}})});
+    if(!r.ok)throw 0;
+    const rows=await r.json();
+    lastDocs=rows.filter(x=>x.document).map(x=>{const f=x.document.fields||{};return{player_id:x.document.name.split("/").pop(),name:(f.name&&f.name.stringValue)||"",duration_ms:+((f.durationMs&&f.durationMs.integerValue)||0),finished_at:(f.finishedAt&&f.finishedAt.timestampValue)||""}});
+    renderLb();updateRank();
+  }catch(e){if(!lastDocs)$("lbMsg").textContent="La tabla no está disponible ahora."}
+}
+function connect(){
+  if(!live){$("lbMsg").textContent="La tabla en vivo está desactivada. Muéstrale tu pantalla final a "+C.hostName+" para reclamar el premio.";return}
+  refresh();setInterval(()=>{if(!document.hidden)refresh()},6000);
+}
+
+/* ---------- confeti ---------- */
+function confetti(){
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const c=$("confetti"),g=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
+  const cols=["#d63a2f","#f4b942","#fff8ec","#1d7a57","#2b6fd6"];
+  const ps=Array.from({length:130},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,r:Math.random()*6,s:5+Math.random()*7,c:cols[Math.floor(Math.random()*5)]}));
+  const t0=performance.now();
+  (function f(t){
+    g.clearRect(0,0,c.width,c.height);
+    ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=.15;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()});
+    if(t-t0<4500)requestAnimationFrame(f);else g.clearRect(0,0,c.width,c.height);
+  })(t0);
+}
+
+/* ---------- arranque ---------- */
+async function boot(d){
+  await loadImage();
+  $("sample").hidden=!isSample;
+  connect();
+  if(d&&d.name)$("nm").value=d.name;
+  if(d&&d.phase==="game"&&Array.isArray(d.slots)&&d.slots.length===N&&d.startedAt){name=$("nm").value.trim()||"Jugador";begin({slots:d.slots,startedAt:d.startedAt,moves:d.moves})}
+}
+boot({});
+})();
+</script>
+</body>
+</html>
