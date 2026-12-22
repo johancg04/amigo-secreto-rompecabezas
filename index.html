@@ -152,7 +152,7 @@ body{overflow-x:hidden}
 <script src="config.js"></script>
 <script>
 (()=>{
-const C=Object.assign({hostName:"el anfitrión",kicker:"Amigo secreto",prize:"Premio sorpresa",revealName:"",revealLine:"¡Sorpresa!",image:"",cols:4,rows:4,firebaseProject:"",firebaseKey:""},window.CONFIG||{});
+const C=Object.assign({hostName:"el anfitrión",kicker:"Amigo secreto",prize:"Premio sorpresa",revealName:"",revealLine:"¡Sorpresa!",image:"",revealImage:"",cols:4,rows:4,firebaseProject:"",firebaseKey:""},window.CONFIG||{});
 const $=id=>document.getElementById(id);
 const N=C.cols*C.rows;
 let imgSrc="",ratio=4/3,isSample=false;
@@ -342,7 +342,7 @@ function win(){
 function showWin(){
   show("win");saved="";
   $("winTitle").textContent="¡Lo lograste, "+name+"!";
-  const rv=$("reveal");rv.style.backgroundImage=`url("${imgSrc}")`;rv.style.aspectRatio=String(ratio);
+  const rv=$("reveal");rv.style.backgroundImage=`url("${C.revealImage||imgSrc}")`;rv.style.aspectRatio=String(ratio);
   $("revealLine").textContent=C.revealLine;
   $("revealName").textContent=C.revealName||"(el nombre aparecerá aquí)";
   $("sample2").hidden=!isSample;
