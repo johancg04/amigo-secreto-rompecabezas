@@ -5,7 +5,7 @@ window.CONFIG = {
   prize: "Premio sorpresa",               // qué se gana el primero
   revealName: "Amigo Secreto I+D",                         // nombre de tu amigo secreto (se muestra al terminar)
   revealLine: "¡Lo descubriste! Acércate por tu regalito 🎁 · Batalla de Aura: miércoles 23 de diciembre, 9:00 a.m. ",
-  image: "p-7f3a.jpg",                    // foto del rompecabezas (si no existe, usa una imagen de ejemplo)
+  image: "p-9c2e.jpg",                    // foto del rompecabezas (si no existe, usa una imagen de ejemplo)
   // Firebase (Firestore). La clave web es pública por diseño; las reglas de seguridad limitan lo que se puede hacer.
   firebaseProject: "amigo-secreto-puzzle",
   firebaseKey: "AIzaSyAiTccb7XcSr3ytcMj1zSLUr2vo4fnxPag",
