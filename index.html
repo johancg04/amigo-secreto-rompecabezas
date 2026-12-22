@@ -330,7 +330,8 @@ function updateRank(){
   if(saved==="ok"&&lastDocs){
     const i=lastDocs.findIndex(d=>d.player_id===uid);
     if(i===0){el.classList.add("first");el.textContent=`🏆 ¡Fuiste el primero! Reclama tu premio con ${C.hostName}: ${C.prize}.`;return}
-    if(i>0){el.textContent=`Quedaste en el lugar ${i+1} de ${lastDocs.length}. El premio es para ${lastDocs[0].name||"el primero"}.`;return}
+    if(i>0){el.textContent=`Quedaste en el lugar ${i+1}. El premio es para ${lastDocs[0].name||"el primero"}.`;return}
+    if(i<0&&lastDocs.length>=10){el.textContent=`¡Lo lograste! Ya hay 10 o más personas que terminaron antes. El premio es para ${lastDocs[0].name||"el primero"}.`;return}
   }
   if(saved==="offline"){el.textContent=`No pude guardar tu resultado en la tabla. Muéstrale esta pantalla a ${C.hostName}: ${name}, terminó a las ${tod(result.finishedAt)}.`;return}
   el.textContent="Guardando tu resultado…";
@@ -359,7 +360,7 @@ function renderLb(){
 }
 async function refresh(){
   try{
-    const r=await fetch(DB+":runQuery?key="+encodeURIComponent(KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{from:[{collectionId:"finishers"}],orderBy:[{field:{fieldPath:"finishedAt"},direction:"ASCENDING"}],limit:100}})});
+    const r=await fetch(DB+":runQuery?key="+encodeURIComponent(KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{from:[{collectionId:"finishers"}],orderBy:[{field:{fieldPath:"finishedAt"},direction:"ASCENDING"}],limit:10}})});
     if(!r.ok)throw 0;
     const rows=await r.json();
     lastDocs=rows.filter(x=>x.document).map(x=>{const f=x.document.fields||{};return{player_id:x.document.name.split("/").pop(),name:(f.name&&f.name.stringValue)||"",duration_ms:+((f.durationMs&&f.durationMs.integerValue)||0),finished_at:(f.finishedAt&&f.finishedAt.timestampValue)||""}});
@@ -368,7 +369,7 @@ async function refresh(){
 }
 function connect(){
   if(!live){$("lbMsg").textContent="La tabla en vivo está desactivada. Muéstrale tu pantalla final a "+C.hostName+" para reclamar el premio.";return}
-  refresh();setInterval(()=>{if(!document.hidden)refresh()},6000);
+  refresh();setInterval(()=>{if(!document.hidden)refresh()},12000);
 }
 
 /* ---------- confeti ---------- */
