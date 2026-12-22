@@ -57,7 +57,7 @@
     })();
   }
 
-  var timers = [];
+  var timers = [], curHide = null;
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
 
   function show(o) {
@@ -65,6 +65,7 @@
     if (!document.getElementById("rv-css")) {
       var st = el("style"); st.id = "rv-css"; st.textContent = CSS; document.head.appendChild(st);
     }
+    curHide = function () { hide(); };
     var pre = new Image(); if (o.image) pre.src = o.image;
 
     var ov = el("div"); ov.id = "rv"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-live", "polite");
@@ -119,11 +120,11 @@
     }
 
     function hide() {
-      timers.forEach(clearTimeout); timers = [];
+      timers.forEach(clearTimeout); timers = []; curHide = null;
       ov.remove();
       if (typeof o.onClose === "function") o.onClose();
     }
   }
 
-  window.Reveal = { show: show };
+  window.Reveal = { show: show, hide: function () { if (curHide) curHide(); } };
 })();

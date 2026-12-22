@@ -402,9 +402,34 @@ function renderLb(){
     li.append(pos,nm,tm);ol.appendChild(li);
   });
 }
+let resetAt="",resetT=0;
+async function checkReset(){
+  if(Date.now()-resetT<12000)return;
+  resetT=Date.now();
+  try{
+    const r=await fetch(DB+":runQuery?key="+encodeURIComponent(KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{from:[{collectionId:"resets"}],orderBy:[{field:{fieldPath:"at"},direction:"DESCENDING"}],limit:1}})});
+    if(!r.ok)return;
+    const rows=(await r.json()).filter(x=>x.document);
+    const at=rows.length?(((rows[0].document.fields||{}).at||{}).timestampValue||""):"";
+    const changed=at!==resetAt;
+    resetAt=at;
+    if(changed&&resetKnown)onReset();
+    resetKnown=true;
+  }catch(e){}
+}
+let resetKnown=false;
+function onReset(){
+  revealed=false;lastDocs=[];
+  try{if(window.Reveal)Reveal.hide()}catch(e){}
+  try{uid=crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now();localStorage.setItem("puz-id",uid)}catch(e){}
+  renderLb();updateRank();
+}
 async function refresh(){
   try{
-    const r=await fetch(DB+":runQuery?key="+encodeURIComponent(KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{from:[{collectionId:"finishers"}],orderBy:[{field:{fieldPath:"finishedAt"},direction:"ASCENDING"}],limit:10}})});
+    await checkReset();
+    const q={from:[{collectionId:"finishers"}],orderBy:[{field:{fieldPath:"finishedAt"},direction:"ASCENDING"}],limit:10};
+    if(resetAt)q.where={fieldFilter:{field:{fieldPath:"finishedAt"},op:"GREATER_THAN",value:{timestampValue:resetAt}}};
+    const r=await fetch(DB+":runQuery?key="+encodeURIComponent(KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:q})});
     if(!r.ok)throw 0;
     const rows=await r.json();
     lastDocs=rows.filter(x=>x.document).map(x=>{const f=x.document.fields||{};return{player_id:x.document.name.split("/").pop(),name:(f.name&&f.name.stringValue)||"",duration_ms:+((f.durationMs&&f.durationMs.integerValue)||0),finished_at:(f.finishedAt&&f.finishedAt.timestampValue)||""}});

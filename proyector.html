@@ -18,10 +18,12 @@ li.top{background:#f4b942;color:#1b1b1b;font-weight:800}.pos{width:2em}.nm{flex:
 #spin{font:inherit;font-weight:800;font-size:clamp(16px,2vw,26px);padding:12px 26px;border:0;border-radius:14px;background:#d63a2f;color:#fff;cursor:pointer;box-shadow:0 4px 0 #8f241c}
 #spin:disabled{opacity:.6;cursor:default}
 #winner{margin-top:12px;font-size:clamp(22px,3vw,44px);font-weight:800;color:#f4b942;min-height:1.3em}
-</style></head><body>
+#adm{position:fixed;left:10px;bottom:10px;display:flex;gap:8px;align-items:center;background:#000a;padding:8px 10px;border-radius:10px;font:14px system-ui,sans-serif;color:#fff;z-index:3000}#adm[hidden]{display:none}#adm input{padding:6px 8px;border-radius:6px;border:0;width:120px}#adm button{padding:6px 10px;border-radius:6px;border:0;background:#d63a2f;color:#fff;font-weight:700;cursor:pointer}</style></head><body>
 <div class="qr"><svg viewBox="0 0 37 37" shape-rendering="crispEdges" class="segno"><path fill="#fff" d="M0 0h37v37h-37z"/><path class="qrline" stroke="#1b1b1b" d="M2 2.5h7m2 0h1m1 0h1m1 0h1m2 0h1m1 0h3m2 0h1m2 0h7m-33 1h1m5 0h1m2 0h3m1 0h4m1 0h1m2 0h2m1 0h1m1 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m4 0h1m1 0h1m4 0h4m2 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h4m2 0h4m4 0h3m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h3m2 0h1m1 0h1m1 0h1m1 0h5m2 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m2 0h2m1 0h3m1 0h1m7 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h1m2 0h2m1 0h2m2 0h2m1 0h3m-24 1h1m1 0h5m3 0h1m2 0h3m1 0h1m1 0h2m1 0h3m1 0h5m-31 1h1m1 0h2m4 0h1m2 0h2m3 0h1m2 0h3m1 0h1m2 0h2m1 0h2m1 0h1m-32 1h1m2 0h1m1 0h1m2 0h3m3 0h4m1 0h2m3 0h1m2 0h1m1 0h1m-31 1h2m7 0h1m1 0h2m1 0h1m1 0h1m4 0h1m2 0h2m2 0h5m-32 1h2m1 0h1m1 0h3m8 0h4m1 0h1m1 0h2m1 0h3m1 0h2m-33 1h1m1 0h2m6 0h2m1 0h4m1 0h4m1 0h1m1 0h2m2 0h1m1 0h2m-30 1h4m2 0h2m1 0h3m5 0h1m1 0h1m1 0h8m-32 1h1m1 0h2m1 0h1m1 0h6m1 0h1m1 0h1m3 0h8m1 0h2m-31 1h5m1 0h1m3 0h1m1 0h1m1 0h1m2 0h1m6 0h2m1 0h3m2 0h1m-31 1h2m1 0h1m1 0h1m2 0h1m1 0h1m1 0h1m2 0h7m2 0h2m1 0h2m1 0h1m-33 1h1m1 0h1m3 0h1m2 0h1m3 0h5m2 0h3m1 0h2m1 0h2m1 0h2m-32 1h1m1 0h3m3 0h2m3 0h1m2 0h1m2 0h4m1 0h1m2 0h6m-33 1h1m4 0h2m2 0h1m4 0h1m1 0h1m1 0h1m3 0h2m1 0h1m2 0h2m1 0h1m-32 1h3m1 0h1m2 0h2m3 0h1m1 0h2m2 0h4m1 0h1m2 0h1m3 0h1m1 0h1m-33 1h1m1 0h1m1 0h1m1 0h1m3 0h1m3 0h5m2 0h1m4 0h1m1 0h2m1 0h1m-32 1h1m3 0h2m2 0h1m3 0h1m2 0h1m2 0h2m1 0h1m4 0h2m1 0h4m-33 1h1m1 0h1m3 0h2m1 0h3m1 0h3m1 0h2m4 0h6m2 0h1m-24 1h1m1 0h1m3 0h1m1 0h1m1 0h5m1 0h1m3 0h1m1 0h1m1 0h1m-33 1h7m2 0h1m1 0h1m3 0h2m1 0h1m4 0h2m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m1 0h1m1 0h6m2 0h7m3 0h4m-32 1h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h2m3 0h2m2 0h1m1 0h6m2 0h1m-33 1h1m1 0h3m1 0h1m1 0h4m3 0h7m1 0h1m1 0h1m2 0h5m-33 1h1m1 0h3m1 0h1m1 0h2m3 0h2m2 0h1m2 0h4m2 0h2m1 0h2m-31 1h1m5 0h1m2 0h3m1 0h2m1 0h1m1 0h1m2 0h1m3 0h2m1 0h3m-31 1h7m1 0h3m1 0h3m2 0h1m6 0h4m3 0h1"/></svg><p>Escanea y arma el rompecabezas</p></div>
 <main><h1>🎄 ¿Quién es mi amigo secreto?</h1><h2 id="pz"></h2><ol id="lb"></ol><p class="empty" id="msg">Cargando…</p>
 <section id="tie" hidden><h3>🎡 ¡Empate!</h3><p id="tieTxt"></p><div id="wheelBox"><div id="pin"></div><canvas id="wheel" width="720" height="720"></canvas></div><button id="spin" type="button">Girar la ruleta</button><div id="winner" aria-live="polite"></div></section></main>
+<div id="adm" hidden><input id="admKey" type="password" placeholder="Clave" autocomplete="off" aria-label="Clave de administrador"><button id="admBtn" type="button">Reiniciar partida</button><span id="admMsg" aria-live="polite"></span></div>
+
 <script>document.write('<script src="config.js?t='+Date.now()+'"><\/script>')</script>
 <script>document.write('<script src="reveal.js?t='+Date.now()+'"><\/script>')</script>
 <script>
@@ -85,9 +87,32 @@ function startReveal(demo){
     closeLabel:"Cerrar"
   });
 }
+let resetAt="",resetT=0;
+async function checkReset(){
+  if(Date.now()-resetT<12000)return;
+  resetT=Date.now();
+  try{
+    const r=await fetch(DB+":runQuery?key="+encodeURIComponent(C.firebaseKey),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{from:[{collectionId:"resets"}],orderBy:[{field:{fieldPath:"at"},direction:"DESCENDING"}],limit:1}})});
+    if(!r.ok)return;
+    const rows=(await r.json()).filter(x=>x.document);
+    const at=rows.length?(((rows[0].document.fields||{}).at||{}).timestampValue||""):"";
+    const changed=at!==resetAt;
+    resetAt=at;
+    if(changed&&resetKnown)onReset();
+    resetKnown=true;
+  }catch(e){}
+}
+let resetKnown=false;
+function onReset(){
+  revealed=false;cur=[];
+  try{if(window.Reveal)Reveal.hide()}catch(e){}
+}
 async function refresh(){
   try{
-    const r=await fetch(DB+":runQuery?key="+encodeURIComponent(C.firebaseKey),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{from:[{collectionId:"finishers"}],orderBy:[{field:{fieldPath:"finishedAt"},direction:"ASCENDING"}],limit:8}})});
+    await checkReset();
+    const q={from:[{collectionId:"finishers"}],orderBy:[{field:{fieldPath:"finishedAt"},direction:"ASCENDING"}],limit:8};
+    if(resetAt)q.where={fieldFilter:{field:{fieldPath:"finishedAt"},op:"GREATER_THAN",value:{timestampValue:resetAt}}};
+    const r=await fetch(DB+":runQuery?key="+encodeURIComponent(C.firebaseKey),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:q})});
     if(!r.ok)throw 0;
     const rows=(await r.json()).filter(x=>x.document);
     const docs=rows.map(x=>{const f=x.document.fields||{};return{id:x.document.name.split("/").pop(),name:((f.name&&f.name.stringValue)||"Alguien").slice(0,30),ms:+((f.durationMs&&f.durationMs.integerValue)||0),at:Date.parse((f.finishedAt&&f.finishedAt.timestampValue)||"")||0}});
@@ -114,5 +139,27 @@ if(demo!==null){
 }else{
   const loop=async()=>{if(!document.hidden)await refresh();setTimeout(loop,revealed?15000:4000)};
   loop();
+}
+
+if(new URLSearchParams(location.search).has("admin")){
+  $("adm").hidden=false;
+  const rid=()=>(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());
+  $("admBtn").addEventListener("click",async()=>{
+    const code=$("admKey").value.trim(),m=$("admMsg");
+    if(!code){m.textContent="Escribe la clave.";return}
+    if(!confirm("¿Reiniciar la partida? La tabla quedará vacía para todos."))return;
+    $("admBtn").disabled=true;m.textContent="Reiniciando…";
+    const a=rid(),b=rid(),base="projects/"+C.firebaseProject+"/databases/(default)/documents/";
+    const body={writes:[
+      {update:{name:base+"resetAuth/"+a,fields:{code:{stringValue:code}}},currentDocument:{exists:false}},
+      {update:{name:base+"resets/"+b,fields:{ref:{stringValue:a}}},updateTransforms:[{fieldPath:"at",setToServerValue:"REQUEST_TIME"}],currentDocument:{exists:false}}
+    ]};
+    try{
+      const r=await fetch(DB+":commit?key="+encodeURIComponent(C.firebaseKey),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      if(r.ok){m.textContent="Listo: partida reiniciada.";$("admKey").value="";resetT=0;await refresh()}
+      else m.textContent=(r.status===403?"Clave incorrecta.":"No se pudo reiniciar ("+r.status+").");
+    }catch(e){m.textContent="Sin conexión."}
+    $("admBtn").disabled=false;
+  });
 }
 </script></body></html>
