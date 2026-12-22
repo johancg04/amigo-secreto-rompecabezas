@@ -23,6 +23,7 @@ li.top{background:#f4b942;color:#1b1b1b;font-weight:800}.pos{width:2em}.nm{flex:
 <main><h1>🎄 ¿Quién es mi amigo secreto?</h1><h2 id="pz"></h2><ol id="lb"></ol><p class="empty" id="msg">Cargando…</p>
 <section id="tie" hidden><h3>🎡 ¡Empate!</h3><p id="tieTxt"></p><div id="wheelBox"><div id="pin"></div><canvas id="wheel" width="720" height="720"></canvas></div><button id="spin" type="button">Girar la ruleta</button><div id="winner" aria-live="polite"></div></section></main>
 <script>document.write('<script src="config.js?t='+Date.now()+'"><\/script>')</script>
+<script>document.write('<script src="reveal.js?t='+Date.now()+'"><\/script>')</script>
 <script>
 const C=window.CONFIG,$=id=>document.getElementById(id);
 $("pz").textContent="Premio para el primero: "+C.prize;
@@ -68,12 +69,29 @@ $("spin").addEventListener("click",()=>{
     $("winner").textContent="🏆 "+tied[w].name+" se lleva el premio";
   })(t0);
 });
+let cur=[],revealed=false;
+const tieList=()=>{const ms=(+C.tieSeconds||0)*1000,t0=cur.length?cur[0].at:0;return cur.filter(d=>d.at-t0<=ms)};
+function startReveal(demo){
+  if(revealed||!window.Reveal||(!cur.length&&!demo))return;
+  revealed=true;
+  const hasTie=()=>tieList().length>1;
+  Reveal.show({
+    image:C.revealImage||C.image,name:C.revealName,
+    final:()=>{
+      const t=tieList();
+      if(t.length>1)return{title:"🎡 ¡Empate!",sub:t.map(d=>d.name).join(", ")+" terminaron casi al mismo tiempo.",small:"Gira la ruleta para decidir quién se lleva el regalito."};
+      return{title:"🏆 "+cur[0].name,sub:"¡Acércate por tu regalito!",small:"Fue el primero en armar el rompecabezas."};
+    },
+    closeLabel:"Cerrar"
+  });
+}
 async function refresh(){
   try{
     const r=await fetch(DB+":runQuery?key="+encodeURIComponent(C.firebaseKey),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{from:[{collectionId:"finishers"}],orderBy:[{field:{fieldPath:"finishedAt"},direction:"ASCENDING"}],limit:8}})});
     if(!r.ok)throw 0;
     const rows=(await r.json()).filter(x=>x.document);
     const docs=rows.map(x=>{const f=x.document.fields||{};return{id:x.document.name.split("/").pop(),name:((f.name&&f.name.stringValue)||"Alguien").slice(0,30),ms:+((f.durationMs&&f.durationMs.integerValue)||0),at:Date.parse((f.finishedAt&&f.finishedAt.timestampValue)||"")||0}});
+    cur=docs;
     const ol=$("lb");ol.textContent="";
     $("msg").hidden=docs.length>0;$("msg").textContent="Nadie lo ha armado todavía…";
     docs.slice(0,5).forEach((d,i)=>{const li=document.createElement("li");if(i===0)li.className="top";
@@ -85,7 +103,16 @@ async function refresh(){
       const tieMs=(+C.tieSeconds||0)*1000,t0=docs.length?docs[0].at:0;
       setTie(docs.length?docs.filter(d=>d.at-t0<=tieMs):[]);
     }
+    startReveal();
   }catch(e){}
 }
-refresh();setInterval(()=>{if(!document.hidden)refresh()},10000);
+const demo=new URLSearchParams(location.search).get("demo");
+if(demo!==null){
+  const t=Date.now();
+  cur=demo==="empate"?[{id:"1",name:"María",ms:90000,at:t},{id:"2",name:"Luis",ms:91000,at:t+800}]:[{id:"1",name:"María",ms:90000,at:t}];
+  startReveal(true);
+}else{
+  const loop=async()=>{if(!document.hidden)await refresh();setTimeout(loop,revealed?15000:4000)};
+  loop();
+}
 </script></body></html>

@@ -150,6 +150,7 @@ body{overflow-x:hidden}
 </main>
 
 <script>document.write('<script src="config.js?t='+Date.now()+'"><\/script>')</script>
+<script>document.write('<script src="reveal.js?t='+Date.now()+'"><\/script>')</script>
 <script>
 (()=>{
 const C=Object.assign({hostName:"el anfitrión",kicker:"Amigo secreto",prize:"Premio sorpresa",revealName:"",revealLine:"¡Sorpresa!",image:"",revealImage:"",tieSeconds:2,cols:4,rows:4,firebaseProject:"",firebaseKey:""},window.CONFIG||{});
@@ -407,12 +408,28 @@ async function refresh(){
     if(!r.ok)throw 0;
     const rows=await r.json();
     lastDocs=rows.filter(x=>x.document).map(x=>{const f=x.document.fields||{};return{player_id:x.document.name.split("/").pop(),name:(f.name&&f.name.stringValue)||"",duration_ms:+((f.durationMs&&f.durationMs.integerValue)||0),finished_at:(f.finishedAt&&f.finishedAt.timestampValue)||""}});
-    renderLb();updateRank();
+    renderLb();updateRank();checkReveal();
   }catch(e){if(!lastDocs)$("lbMsg").textContent="La tabla no está disponible ahora."}
+}
+let revealed=false;
+function checkReveal(){
+  if(revealed||!lastDocs||!lastDocs.length||!window.Reveal)return;
+  revealed=true;
+  Reveal.show({
+    image:C.revealImage||imgSrc,name:C.revealName,
+    final:()=>{
+      const tie=tiedDocs(),first=lastDocs[0],me=first.player_id===uid;
+      if(tie.length>1)return{title:"🎡 ¡Empate!",sub:`${tie.map(d=>d.name||"Alguien").join(", ")} terminaron casi al mismo tiempo.`,small:`${C.hostName} girará la ruleta en la pantalla para decidir quién se lleva el regalito.`};
+      return me?{title:`🏆 ¡Eres tú, ${first.name||"campeón"}!`,sub:"¡Acércate por tu regalito!",small:"Fuiste el primero en armar el rompecabezas."}
+               :{title:`🏆 ${first.name||"Alguien"}`,sub:"¡Acércate por tu regalito!",small:"Fue el primero en armar el rompecabezas."};
+    },
+    closeLabel:"Cerrar"
+  });
 }
 function connect(){
   if(!live){$("lbMsg").textContent="La tabla en vivo está desactivada. Muéstrale tu pantalla final a "+C.hostName+" para reclamar el premio.";return}
-  refresh();setInterval(()=>{if(!document.hidden)refresh()},12000);
+  const loop=async()=>{if(!document.hidden)await refresh();setTimeout(loop,revealed?15000:4000)};
+  loop();
 }
 
 /* ---------- confeti ---------- */
