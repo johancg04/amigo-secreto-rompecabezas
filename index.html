@@ -149,7 +149,7 @@ body{overflow-x:hidden}
   </section>
 </main>
 
-<script src="config.js"></script>
+<script>document.write('<script src="config.js?t='+Date.now()+'"><\/script>')</script>
 <script>
 (()=>{
 const C=Object.assign({hostName:"el anfitrión",kicker:"Amigo secreto",prize:"Premio sorpresa",revealName:"",revealLine:"¡Sorpresa!",image:"",revealImage:"",cols:4,rows:4,firebaseProject:"",firebaseKey:""},window.CONFIG||{});
