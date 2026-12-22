@@ -81,7 +81,7 @@ input[type=text]:focus{border-color:var(--gold);outline:none;box-shadow:0 0 0 3p
 .chip{padding:8px 14px;border-radius:99px;background:rgba(255,248,236,.12);font-weight:800}
 .chip b{font-family:Fredoka,sans-serif;font-size:1.15rem;color:var(--gold);font-variant-numeric:tabular-nums}
 #stage{display:flex;justify-content:center}
-#puzzle{position:relative;border-radius:12px;background:rgba(0,0,0,.28);box-shadow:0 12px 32px rgba(0,0,0,.4);touch-action:none;user-select:none;-webkit-user-select:none}
+#puzzle{margin:24px auto;position:relative;border-radius:12px;background:rgba(0,0,0,.28);box-shadow:0 12px 32px rgba(0,0,0,.4);touch-action:none;user-select:none;-webkit-user-select:none}
 .piece{position:absolute;left:0;top:0;cursor:grab;transition:transform .22s ease,filter .2s;touch-action:none;filter:drop-shadow(0 0 .6px rgba(0,0,0,.75)) drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}
 .piece .pi{position:absolute;background-repeat:no-repeat;pointer-events:auto}
 .piece.ok{filter:drop-shadow(0 0 1px rgba(244,185,66,.95)) drop-shadow(0 0 .5px rgba(244,185,66,.9))}
@@ -203,7 +203,7 @@ const tod=t=>new Date(t).toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-di
 /* ---------- tablero ---------- */
 const puzzle=$("puzzle");
 function size(){
-  const avail=Math.min($("stage").clientWidth||360,640),maxH=Math.max(260,innerHeight*.62);
+  const avail=Math.min(Math.floor(($("stage").clientWidth||360)*.9),640),maxH=Math.max(260,innerHeight*.62);
   let w=Math.min(avail,maxH*ratio);
   pw=Math.floor(w/C.cols);W=pw*C.cols;ph=Math.floor((W/ratio)/C.rows);H=ph*C.rows;
   puzzle.style.width=W+"px";puzzle.style.height=H+"px";
