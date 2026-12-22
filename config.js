@@ -10,6 +10,7 @@ window.CONFIG = {
   // Firebase (Firestore). La clave web es pública por diseño; las reglas de seguridad limitan lo que se puede hacer.
   firebaseProject: "amigo-secreto-puzzle",
   firebaseKey: "AIzaSyAiTccb7XcSr3ytcMj1zSLUr2vo4fnxPag",
+  tieSeconds: 2,                          // si terminan con menos de estos segundos de diferencia, hay empate y se gira la ruleta
   cols: 4,
   rows: 4
 };

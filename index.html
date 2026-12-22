@@ -152,7 +152,7 @@ body{overflow-x:hidden}
 <script>document.write('<script src="config.js?t='+Date.now()+'"><\/script>')</script>
 <script>
 (()=>{
-const C=Object.assign({hostName:"el anfitrión",kicker:"Amigo secreto",prize:"Premio sorpresa",revealName:"",revealLine:"¡Sorpresa!",image:"",revealImage:"",cols:4,rows:4,firebaseProject:"",firebaseKey:""},window.CONFIG||{});
+const C=Object.assign({hostName:"el anfitrión",kicker:"Amigo secreto",prize:"Premio sorpresa",revealName:"",revealLine:"¡Sorpresa!",image:"",revealImage:"",tieSeconds:2,cols:4,rows:4,firebaseProject:"",firebaseKey:""},window.CONFIG||{});
 const $=id=>document.getElementById(id);
 const N=C.cols*C.rows;
 let imgSrc="",ratio=4/3,isSample=false;
@@ -360,14 +360,21 @@ async function submit(){
   }catch(e){saved="offline"}
   await refresh();updateRank();
 }
+function tiedDocs(){
+  const d=lastDocs||[];if(!d.length)return[];
+  const t0=Date.parse(d[0].finished_at);if(!t0)return[d[0]];
+  return d.filter(x=>Date.parse(x.finished_at)-t0<=(+C.tieSeconds||0)*1000);
+}
 function updateRank(){
   if(phase!=="win")return;
   const el=$("rank");el.className="rank";
   if(saved==="ok"&&lastDocs){
-    const i=lastDocs.findIndex(d=>d.player_id===uid);
+    const i=lastDocs.findIndex(d=>d.player_id===uid),tie=tiedDocs(),n=tie.length;
+    const prize=n>1?`El premio se decide con una ruleta entre las ${n} primeras personas.`:`El premio es para ${lastDocs[0].name||"el primero"}.`;
+    if(i>=0&&i<n&&n>1){el.classList.add("first");el.textContent=`🎡 ¡Empate! Terminaste entre las ${n} primeras personas, casi al mismo tiempo. ${C.hostName} girará la ruleta en la pantalla para decidir quién se lleva el premio.`;return}
     if(i===0){el.classList.add("first");el.textContent=`🏆 ¡Fuiste el primero! Reclama tu premio con ${C.hostName}: ${C.prize}.`;return}
-    if(i>0){el.textContent=`Quedaste en el lugar ${i+1}. El premio es para ${lastDocs[0].name||"el primero"}.`;return}
-    if(i<0&&lastDocs.length>=10){el.textContent=`¡Lo lograste! Ya hay 10 o más personas que terminaron antes. El premio es para ${lastDocs[0].name||"el primero"}.`;return}
+    if(i>0){el.textContent=`Quedaste en el lugar ${i+1}. ${prize}`;return}
+    if(i<0&&lastDocs.length>=10){el.textContent=`¡Lo lograste! Ya hay 10 o más personas que terminaron antes. ${prize}`;return}
   }
   if(saved==="offline"){el.textContent=`No pude guardar tu resultado en la tabla. Muéstrale esta pantalla a ${C.hostName}: ${name}, terminó a las ${tod(result.finishedAt)}.`;return}
   el.textContent="Guardando tu resultado…";
