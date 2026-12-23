@@ -65,16 +65,31 @@ input[type=text]:focus{border-color:var(--gold);outline:none;box-shadow:0 0 0 3p
   <section id="intro" class="card">
     <div class="prize"><span class="em" aria-hidden="true">🎁</span><div><small>Premio para el primero en terminar</small><strong id="prize">Premio sorpresa</strong></div></div>
     <ol class="steps">
-      <li><span>Escribe tu nombre para que todos vean tu tiempo.</span></li>
-      <li><span>Toca dos piezas para cambiarlas de lugar, o arrástralas.</span></li>
-      <li><span>Cuando encajen todas, se revela quién es.</span></li>
+      <li><span>Escribe tu nombre y entra a la sala de espera.</span></li>
+      <li><span>Cuando se dé la señal, todos empiezan a la vez: toca dos piezas para cambiarlas de lugar, o arrástralas.</span></li>
+      <li><span>El primero en encajarlas todas gana, y se revela quién es.</span></li>
     </ol>
     <label class="f" for="nm">Tu nombre</label>
     <input id="nm" type="text" maxlength="30" autocomplete="given-name" placeholder="Ej. Lucía">
-    <p class="err" id="nmErr" hidden>Escribe tu nombre para empezar.</p>
-    <button class="btn block" id="go" type="button">¡Empezar el rompecabezas!</button>
+    <p class="err" id="nmErr" hidden>Escribe tu nombre para entrar.</p>
+    <button class="btn block" id="go" type="button">¡Entrar a la sala!</button>
     <p class="sample" id="sample" hidden>Modo de prueba: todavía no se cargó la foto real, por eso ves una imagen de ejemplo.</p>
   </section>
+
+  <section id="lobby" class="card" hidden>
+    <div class="lobbyem" aria-hidden="true">⏳</div>
+    <h2 id="lobbyTitle">¡Ya estás dentro!</h2>
+    <p id="lobbyMsg">Espera en esta pantalla. El juego empieza para todos al mismo tiempo cuando se dé la señal.</p>
+    <div id="lobbyBig" aria-live="assertive"></div>
+    <p class="sample" id="lobbyWarn" hidden></p>
+  </section>
+
+<style>
+#lobby{text-align:center}
+#lobby .lobbyem{font-size:3.4rem;animation:lobbyspin 2.4s ease-in-out infinite}
+@keyframes lobbyspin{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+#lobbyBig{font-family:Fredoka,sans-serif;font-weight:700;font-size:clamp(96px,38vw,220px);line-height:1;color:#d63a2f;min-height:1em}
+</style>
 
 <style>
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;flex-wrap:wrap}
@@ -157,6 +172,7 @@ const C=Object.assign({hostName:"el anfitrión",kicker:"Amigo secreto",prize:"Pr
 const $=id=>document.getElementById(id);
 const N=C.cols*C.rows;
 let imgSrc="",ratio=4/3,isSample=false;
+let lobbyTimer=0,cdTimer=0,startTarget=0,srvOff=0;
 let phase="intro",name="",slots=[],startedAt=0,moves=0,timerId=0,W=0,H=0,pw=0,ph=0,els=[],sel=null,drag=null,saved="",result=null;
 function playerId(){try{let i=localStorage.getItem("puz-id");if(!i){i=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());localStorage.setItem("puz-id",i)}return i}catch(e){return"t"+Date.now()}}
 const PID=C.firebaseProject||"",KEY=C.firebaseKey||"";
@@ -197,7 +213,7 @@ function loadImage(){
 }
 
 /* ---------- pantallas ---------- */
-function show(p){phase=p;for(const id of["intro","game","win"])$(id).hidden=id!==p;window.scrollTo({top:0})}
+function show(p){phase=p;if(p!=="lobby"){clearTimeout(lobbyTimer);clearInterval(cdTimer)}for(const id of["intro","lobby","game","win"])$(id).hidden=id!==p;window.scrollTo({top:0})}
 const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const tod=t=>new Date(t).toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
 
@@ -331,7 +347,8 @@ function start(){
   if(!name){$("nmErr").hidden=false;$("nm").focus();return}
   $("nmErr").hidden=true;
   try{localStorage.setItem("puz-name",name)}catch(e){}
-  begin(null);
+  if(!live){begin(null);return}
+  enterLobby();
 }
 function win(){
   clearInterval(timerId);
@@ -380,6 +397,58 @@ function updateRank(){
   if(saved==="offline"){el.textContent=`No pude guardar tu resultado en la tabla. Muéstrale esta pantalla a ${C.hostName}: ${name}, terminó a las ${tod(result.finishedAt)}.`;return}
   el.textContent="Guardando tu resultado…";
 }
+/* ---------- sala de espera ---------- */
+const START_DELAY=6000;
+async function joinPost(){
+  try{
+    const body={writes:[{update:{name:`projects/${PID}/databases/(default)/documents/players/${uid}`,fields:{name:{stringValue:name}}},updateTransforms:[{fieldPath:"joinedAt",setToServerValue:"REQUEST_TIME"}],currentDocument:{exists:false}}]};
+    const r=await fetch(DB+":commit?key="+encodeURIComponent(KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(r.ok)return true;
+    if(r.status===400||r.status===409){const t=await r.text();return /ALREADY_EXISTS|FAILED_PRECONDITION/.test(t)}
+  }catch(e){}
+  return false;
+}
+function enterLobby(){
+  show("lobby");startTarget=0;
+  $("lobbyTitle").textContent="¡Ya estás dentro, "+name+"!";
+  $("lobbyMsg").hidden=false;$("lobbyMsg").textContent="Espera en esta pantalla. El juego empieza para todos al mismo tiempo cuando se dé la señal.";
+  $("lobbyBig").textContent="";$("lobbyWarn").hidden=true;
+  joinPost().then(ok=>{if(!ok&&phase==="lobby"){$("lobbyWarn").hidden=false;$("lobbyWarn").textContent="No pude anotarte en la lista de la sala, pero igual jugarás cuando empiece."}});
+  watchStart();
+}
+async function watchStart(){
+  if(phase!=="lobby")return;
+  try{
+    await checkReset();
+    const q={from:[{collectionId:"starts"}],orderBy:[{field:{fieldPath:"at"},direction:"ASCENDING"}],limit:1};
+    if(resetAt)q.where={fieldFilter:{field:{fieldPath:"at"},op:"GREATER_THAN",value:{timestampValue:resetAt}}};
+    const t0=Date.now();
+    const r=await fetch(DB+":runQuery?key="+encodeURIComponent(KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:q})});
+    if(r.ok){
+      const rows=await r.json(),t1=Date.now();
+      const d=rows.find(x=>x.document),rt=(rows.find(x=>x.readTime)||{}).readTime;
+      if(d&&rt&&phase==="lobby"){
+        srvOff=Date.parse(rt)-(t0+t1)/2;
+        startTarget=Date.parse(d.document.fields.at.timestampValue)+START_DELAY;
+        runCountdown();return;
+      }
+    }
+  }catch(e){}
+  lobbyTimer=setTimeout(watchStart,2000);
+}
+function runCountdown(){
+  clearInterval(cdTimer);
+  const step=()=>{
+    if(phase!=="lobby"){clearInterval(cdTimer);return}
+    const rem=startTarget-(Date.now()+srvOff);
+    if(rem<=0){clearInterval(cdTimer);begin(null);return}
+    $("lobbyTitle").textContent="¡Prepárate!";
+    $("lobbyMsg").hidden=false;$("lobbyMsg").textContent="Empezamos en…";
+    $("lobbyBig").textContent=String(Math.ceil(rem/1000));
+  };
+  step();cdTimer=setInterval(step,100);
+}
+
 $("go").addEventListener("click",start);
 $("nm").addEventListener("keydown",e=>{if(e.key==="Enter")start()});
 $("quit").addEventListener("click",()=>{clearInterval(timerId);show("intro")});
@@ -423,6 +492,7 @@ function onReset(){
   try{if(window.Reveal)Reveal.hide()}catch(e){}
   try{uid=crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now();localStorage.setItem("puz-id",uid)}catch(e){}
   renderLb();updateRank();
+  if(phase==="lobby")enterLobby();
 }
 async function refresh(){
   try{
