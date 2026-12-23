@@ -93,7 +93,7 @@ $("spin").addEventListener("click",()=>{
   const n=tied.length,w=pick(n),seg=2*Math.PI/n,jit=(Math.random()-.5)*.7*seg;
   const base=-Math.PI/2-(w+.5)*seg+jit;
   const from=rot%(2*Math.PI),end=base+2*Math.PI*(6+Math.floor(Math.random()*3));
-  const t0=performance.now(),dur=6000,key=tieKey;
+  const t0=performance.now(),dur=6000,key=tieKey;Musica.roll(6);
   (function f(now){
     const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,4);
     rot=from+(end-from)*e;drawWheel();
@@ -226,12 +226,14 @@ function beginCountdown(){
   if(mode!=="lobby")return;
   if(startTarget-(Date.now()+srvOff)<=-1500){late=true;enterPlay();return}
   mode="countdown";
+  let dicho=null;
+  const suena=n=>{if(n!==dicho){dicho=n;Musica.count(n)}};
   const step=()=>{
     const rem=startTarget-(Date.now()+srvOff);
     if(rem<=-1500){clearInterval(cdTimer);$("cdo").hidden=true;enterPlay();return}
     $("cdo").hidden=false;
-    if(rem>0){$("cdt").textContent="¡Prepárense!";$("cdn").textContent=String(Math.ceil(rem/1000))}
-    else{$("cdt").textContent="";$("cdn").textContent="¡YA!"}
+    if(rem>0){$("cdt").textContent="¡Prepárense!";$("cdn").textContent=String(Math.ceil(rem/1000));suena(Math.ceil(rem/1000))}
+    else{$("cdt").textContent="";$("cdn").textContent="¡YA!";suena(0)}
   };
   step();cdTimer=setInterval(step,100);
 }

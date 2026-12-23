@@ -74,7 +74,7 @@
   var WB = [[43,16],[48,16],[45,16],[50,16],[47,16],[52,15],[50,16],[43,16]], WC = [[43,16],[50,16],[52,15],[50,16],[43,16],[43,16],[50,16],[43,16]];
   function celebrate() {
     unlock(); if (!ctx) return false;
-    pauseBg(); fade(fx, .05); fx = newBus(.85);
+    pauseBg(); fade(fx, .03); fx = newBus(.85); crash(fx, ctx.currentTime + .03, .5);
     var out = fx, q = 60 / 188, t = ctx.currentTime + .06, x;
     // fanfarria y aplausos
     [[0, 74, .14], [.16, 74, .14], [.32, 74, .14], [.48, 79, .5], [1, 76, .2], [1.24, 81, .2], [1.48, 86, 1]].forEach(function (n) { [0, -5, -12].forEach(function (d) { brass(out, hz(n[1] + d), t + n[0], n[2], .1); }); });
@@ -92,9 +92,28 @@
     clearTimeout(back); back = setTimeout(function () { fx = null; startBg(); }, (x - t + 2.8) * 1000);
     return true;
   }
+  // cuenta regresiva del inicio: un pitido por segundo y un golpe en el "¡YA!"
+  function count(n) {
+    if (!ctx || ctx.state !== "running") return;
+    pauseBg(); if (!fx) fx = newBus(.85); var t = ctx.currentTime + .02;
+    if (n > 0) { var f = n > 3 ? 660 : 880; tone(fx, "square", f, t, .16, .1, .004); tone(fx, "sine", f, t, .3, .35, .004); kick(fx, t); return; }
+    [67, 74, 79, 83, 86].forEach(function (m) { brass(fx, hz(m), t, .8, .09); bell(fx, hz(m + 12), t, 1.6, .07); }); kick(fx, t); crash(fx, t, .3);
+    clearTimeout(back); back = setTimeout(function () { fx = null; startBg(); }, 1500);
+  }
+  function crash(out, t, vol) { for (var i = 0; i < 9; i++) hiss(out, t + i * .11, vol * Math.pow(.72, i), 6500, .5, .3); }
+  // redoble de tambor que crece durante "secs" segundos
+  function roll(secs) {
+    if (!ctx || ctx.state !== "running") return;
+    pauseBg(); clearTimeout(back); fade(fx, .05); fx = newBus(.9);
+    var t = ctx.currentTime + .03, n = Math.floor(secs * 23);
+    for (var i = 0; i < n; i++) {
+      var k = i / n, at = t + i / 23 + Math.random() * .006, v = (.1 + .5 * k * k) * (i % 2 ? .8 : 1);
+      hiss(fx, at, v, 2300, .7, .085); tone(fx, "triangle", 185, at, .07, v * .45, .003);
+    }
+  }
   function tick(n) { if (!ctx || ctx.state !== "running") return; if (!fx) fx = newBus(.85); bell(fx, hz(67 + (3 - n) * 4), ctx.currentTime, 1, .3); }
   function stop() { clearTimeout(back); fade(fx, .08); fx = null; startBg(); }
-  window.Musica = { play: celebrate, stop: stop, tick: tick, background: background, duck: pauseBg, isOn: function () { return wantBg && !!ctx && ctx.state === "running"; }, };
+  window.Musica = { play: celebrate, stop: stop, tick: tick, count: count, roll: roll, background: background, duck: pauseBg, isOn: function () { return wantBg && !!ctx && ctx.state === "running"; }, };
 
   /* ---------- revelación ---------- */
   var CSS =
@@ -161,10 +180,10 @@
     var gift = el("div", "gift"), t1 = el("div", "t1", "¡Alguien armó el rompecabezas!");
     gift.append(el("div", "gb"), el("div", "gl"));
     main.append(t1, gift);
+    if (music()) roll(5.45); // dura hasta que se abre el regalo
 
     // 2) cuenta regresiva sobre el regalo
     later(function () {
-      if (music()) Musica.duck();
       var n = 3; t1.textContent = "Mi amigo secreto es…"; gift.classList.add("fast");
       (function step() {
         var old = gift.querySelector(".cd"); if (old) old.remove();
