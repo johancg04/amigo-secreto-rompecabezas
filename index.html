@@ -371,7 +371,7 @@ function updateRank(){
     const i=lastDocs.findIndex(d=>d.player_id===uid),tie=tiedDocs(),n=tie.length;
     const prize=n>1?`El regalito se decide con una ruleta entre las ${n} primeras personas.`:`El regalito es para ${lastDocs[0].name||"el primero"}.`;
     if(i>=0&&i<n&&n>1){el.classList.add("first");el.textContent=`¡Empate! Terminaste entre las ${n} primeras personas, casi al mismo tiempo. ${C.hostName} girará la ruleta en la pantalla para decidir quién se lleva el regalito.`;return}
-    if(i===0){el.classList.add("first");el.textContent=`¡Fuiste el primero! Acércate a ${C.hostName} por tu regalito.`;return}
+    if(i===0){el.classList.add("first");el.textContent=`¡Fuiste el primero! ${C.revealName?C.revealName+" y tú, acérquense por su regalito.":"Acércate por tu regalito."}`;return}
     if(i>0){el.textContent=`Quedaste en el lugar ${i+1}. ${prize}`;return}
     if(i<0&&lastDocs.length>=10){el.textContent=`¡Lo lograste! Ya hay 10 o más personas que terminaron antes. ${prize}`;return}
   }
@@ -517,8 +517,7 @@ function checkReveal(){
     final:()=>{
       const tie=tiedDocs(),first=lastDocs[0],me=first.player_id===uid;
       if(tie.length>1)return{title:"¡Empate!",sub:`${tie.map(d=>d.name||"Alguien").join(", ")} terminaron casi al mismo tiempo.`,small:`${C.hostName} girará la ruleta en la pantalla para decidir quién se lleva el regalito.`};
-      return me?{title:`¡Eres tú, ${first.name||"campeón"}!`,sub:"¡Acércate por tu regalito!",small:"Fuiste el primero en armar el rompecabezas."}
-               :{title:`${first.name||"Alguien"}`,sub:"¡Acércate por tu regalito!",small:"Fue el primero en armar el rompecabezas."};
+      return Object.assign(Fiesta.duo(C.revealName,first.name),{small:me?"¡Eres tú! Fuiste el primero en armar el rompecabezas.":`${first.name||"Alguien"} armó primero el rompecabezas.`});
     },
     closeLabel:"Cerrar"
   });

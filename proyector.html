@@ -37,7 +37,7 @@ body:has(#tie:not([hidden])) :is(#ttl,#pz,#lb){display:none}
 #adm input{padding:13px 12px;border-radius:10px;border:0;width:130px;font-size:16px;color:var(--tinta);background:var(--papel)}
 #adm button{padding:14px 24px;border-radius:12px;border:0;color:#fff;font-weight:800;font-size:clamp(17px,1.5vw,24px);cursor:pointer}
 #adm button:active{transform:translateY(3px)}#adm button:disabled{opacity:.55;cursor:default}
-#admStart{background:#128a65;box-shadow:0 5px 0 #084533}#admBtn{background:var(--rojo);box-shadow:0 5px 0 #6b0b1c}#adm #admSnd{background:#1d0209cc;font-weight:700}
+#admStart{background:#128a65;box-shadow:0 5px 0 #084533}#admBtn{background:var(--rojo);box-shadow:0 5px 0 #6b0b1c}
 #admMsg{font-weight:700;flex-basis:100%;text-align:right}#admMsg:empty{display:none}
 body:has(#rv:not(.compact)) :is(#adm,#admTog),body:has(#cdo:not([hidden])) :is(#adm,#admTog){display:none}
 .many h1{font-size:3.1vw;white-space:nowrap}.many #pz{display:none}.many #plCount{margin-top:.5em}
@@ -52,7 +52,7 @@ body:has(#rv:not(.compact)) :is(#adm,#admTog),body:has(#cdo:not([hidden])) :is(#
 </div>
 <div id="cdo" hidden><div id="cdt"></div><div id="cdn"></div></div>
 <button id="admTog" type="button" aria-label="Controles del anfitrión" title="Controles">⚙</button>
-<div id="adm" hidden><button id="admSnd" type="button">Probar sonido</button><input id="admKey" type="password" placeholder="Clave" autocomplete="off" aria-label="Clave de administrador"><button id="admStart" type="button">Iniciar juego</button><button id="admBtn" type="button">Reiniciar partida</button><span id="admMsg" aria-live="polite"></span></div>
+<div id="adm" hidden><input id="admKey" type="password" placeholder="Clave" autocomplete="off" aria-label="Clave de administrador"><button id="admStart" type="button">Iniciar juego</button><button id="admBtn" type="button">Reiniciar partida</button><span id="admMsg" aria-live="polite"></span></div>
 
 <script>document.write('<script src="config.js?t='+Date.now()+'"><\/script>')</script>
 <script>document.write('<script src="reveal.js?t='+Date.now()+'"><\/script>')</script>
@@ -99,7 +99,7 @@ $("spin").addEventListener("click",()=>{
     rot=from+(end-from)*e;drawWheel();
     if(p<1)return requestAnimationFrame(f);
     spinning=false;winnerFor=key;
-    $("winner").textContent=tied[w].name+", ¡acércate por tu regalito!";Musica.play();
+    {const d=Fiesta.duo(C.revealName,tied[w].name);$("winner").textContent=d.title+": "+d.sub.replace("¡A","¡a")}Musica.play();
   })(t0);
 });
 let cur=[],revealed=false,plist=[],lastJoin="",fullT=0,startT=0;
@@ -113,7 +113,7 @@ function startReveal(demo){
     final:()=>{
       const t=tieList();
       if(t.length>1)return{title:"¡Empate!",sub:t.map(d=>d.name).join(", ")+" terminaron casi al mismo tiempo.",small:"Gira la ruleta para decidir quién se lleva el regalito."};
-      return{title:cur[0].name,sub:"¡Acércate por tu regalito!",small:"Fue el primero en armar el rompecabezas."};
+      return Object.assign(Fiesta.duo(C.revealName,cur[0].name),{small:cur[0].name+" armó primero el rompecabezas."});
     },
     closeLabel:"Cerrar"
   });
@@ -137,7 +137,7 @@ function checkReset(force){
 }
 function onReset(){
   revealed=false;cur=[];seen=new Set();plKey="";plist=[];lastJoin="";fullT=0;startT=0;
-  try{if(window.Reveal)Reveal.hide()}catch(e){}
+  try{if(window.Reveal)Reveal.hide();Musica.stop()}catch(e){}
   clearInterval(cdTimer);$("cdo").hidden=true;$("pl").textContent="";$("plCount").textContent="Esperando jugadores…";
   setMode("lobby");
 }
@@ -270,8 +270,7 @@ if(demo!==null){
     }catch(e){m.textContent="Sin conexión."}
     $("admBtn").disabled=$("admStart").disabled=false;
   }
-  let sonando=0;
-  $("admSnd").addEventListener("click",()=>{clearTimeout(sonando);if(sonando){sonando=0;Musica.stop();$("admSnd").textContent="Probar sonido"}else{Musica.play();$("admSnd").textContent="Parar sonido";sonando=setTimeout(()=>{sonando=0;$("admSnd").textContent="Probar sonido"},21000)}});
+  Musica.background(true); // el navegador la deja sonar desde el primer clic en la página
   $("admBtn").addEventListener("click",()=>adminAct("resets"));
   $("admStart").addEventListener("click",()=>adminAct("starts"));
 }

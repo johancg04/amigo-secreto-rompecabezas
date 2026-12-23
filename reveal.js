@@ -9,55 +9,92 @@
   function snow(box, n) { for (var i = 0; i < n; i++) { var f = el("i"); f.style.cssText = "left:" + Math.random() * 100 + "%;--s:" + (3 + Math.random() * 5) + "px;--d:" + (9 + Math.random() * 10) + "s;--dl:-" + Math.random() * 14 + "s;--x:" + (Math.random() - .5) * 120 + "px"; box.appendChild(f); } }
   window.Fiesta = { colorOf: colorOf, bulb: bulb, strand: strand, snow: snow };
 
-  /* ---------- música: "Jingle Bells" (1857, dominio público) con campanas sintetizadas ---------- */
-  var ctx = null, bus = null, AC = window.AudioContext || window.webkitAudioContext;
-  function unlock() {
-    if (!AC) return;
-    try { if (!ctx) ctx = new AC(); if (ctx.state !== "running") ctx.resume(); } catch (e) {}
-  }
+  /* mensaje final: el amigo secreto y quien ganó, juntos */
+  window.Fiesta.duo = function (secret, winner) {
+    secret = secret || ""; winner = winner || "Alguien";
+    var same = !secret || secret.trim().toLowerCase() === winner.trim().toLowerCase();
+    return same ? { title: winner, sub: "¡Acércate por tu regalito!" } : { title: secret + " y " + winner, sub: "¡Acérquense por su regalito!" };
+  };
+
+  /* ---------- música sintetizada (melodías tradicionales, de dominio público) ----------
+     Fondo: "Jingle Bells" en bucle. Al ganar: fanfarria y "We Wish You a Merry Christmas". */
+  var AC = window.AudioContext || window.webkitAudioContext, ctx = null, fx = null, bg = null, wantBg = false, nextT = 0, poll = 0, back = 0;
+  function make() { if (!ctx && AC) try { ctx = new AC(); } catch (e) {} return ctx; }
+  function unlock() { if (!make()) return; if (ctx.state !== "running") { try { ctx.resume(); } catch (e) {} } }
   ["pointerdown", "touchend", "click", "keydown"].forEach(function (t) { document.addEventListener(t, unlock, { capture: true, passive: true }); });
-  function openBus() {
-    stop();
-    var comp = ctx.createDynamicsCompressor(); bus = ctx.createGain(); bus.gain.value = .9; bus.connect(comp); comp.connect(ctx.destination); return bus;
-  }
-  function bell(out, f, t, len, vol) {
-    [[1, 1], [2, .5], [3.01, .22], [5.4, .1]].forEach(function (p) {
-      var o = ctx.createOscillator(), g = ctx.createGain(), d = len / Math.sqrt(p[0]);
-      o.frequency.value = f * p[0]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * p[1], t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-      o.connect(g); g.connect(out); o.start(t); o.stop(t + d + .02);
-    });
-  }
-  function soft(out, f, t, len, vol) {
-    var o = ctx.createOscillator(), g = ctx.createGain(); o.type = "triangle"; o.frequency.value = f;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  function newBus(v) { var c = ctx.createDynamicsCompressor(), g = ctx.createGain(); g.gain.value = v; g.connect(c); c.connect(ctx.destination); return g; }
+  function fade(b, s) { if (!b) return; try { b.gain.setTargetAtTime(0, ctx.currentTime, s); setTimeout(function () { b.disconnect(); }, s * 6000); } catch (e) {} }
+  function tone(out, type, f, t, len, vol, att) {
+    var o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + len);
     o.connect(g); g.connect(out); o.start(t); o.stop(t + len + .02);
   }
-  var noise = null;
-  function sleigh(out, t, vol) {
-    if (!noise) { noise = ctx.createBuffer(1, ctx.sampleRate * .12, ctx.sampleRate); var d = noise.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; f.type = "bandpass"; f.frequency.value = 8200; f.Q.value = 3;
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + .11); s.connect(f); f.connect(g); g.connect(out); s.start(t);
+  function bell(out, f, t, len, vol) { [[1, 1], [2, .5], [3.01, .22], [5.4, .1]].forEach(function (p) { tone(out, "sine", f * p[0], t, len / Math.sqrt(p[0]), vol * p[1], .006); }); }
+  function soft(out, f, t, len, vol) { tone(out, "triangle", f, t, len, vol, .02); }
+  function brass(out, f, t, len, vol) {
+    var lp = ctx.createBiquadFilter(), g = ctx.createGain(); lp.type = "lowpass"; lp.frequency.setValueAtTime(f * 1.5, t); lp.frequency.linearRampToValueAtTime(f * 5, t + .05); lp.frequency.linearRampToValueAtTime(f * 2.6, t + len);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .025); g.gain.setValueAtTime(vol, t + Math.max(.03, len * .7)); g.gain.linearRampToValueAtTime(0, t + len);
+    lp.connect(g); g.connect(out);
+    [-5, 5].forEach(function (d) { var o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = f; o.detune.value = d; o.connect(lp); o.start(t); o.stop(t + len + .02); });
   }
+  var noise = null;
+  function hiss(out, t, vol, freq, q, len) {
+    if (!noise) { noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .3), ctx.sampleRate); var d = noise.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + len + .02);
+  }
+  function kick(out, t) { var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + .12); g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.0001, t + .2); o.connect(g); g.connect(out); o.start(t); o.stop(t + .22); }
   var hz = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
-  var A = [[83, 1], [83, 1], [83, 2], [83, 1], [83, 1], [83, 2], [83, 1], [86, 1], [79, 1.5], [81, .5], [83, 4], [84, 1], [84, 1], [84, 1.5], [84, .5], [84, 1], [83, 1], [83, 1], [83, .5], [83, .5]];
-  var TUNE = A.concat([[83, 1], [81, 1], [81, 1], [83, 1], [81, 2], [86, 2]], A, [[86, 1], [86, 1], [84, 1], [81, 1], [79, 4]]);
-  var BASS = [43, 43, 43, 43, 48, 43, 45, 50, 43, 43, 43, 43, 48, 43, 50, 43];
-  function play() {
-    unlock(); if (!ctx) return false;
-    var out = openBus(), q = 60 / 208, t = ctx.currentTime + .08, x = t;
-    TUNE.forEach(function (n) { bell(out, hz(n[0]), x, Math.max(.7, n[1] * q * 1.7), .2); soft(out, hz(n[0] - 12), x, n[1] * q, .07); x += n[1] * q; });
-    BASS.forEach(function (b, i) {
-      var m = t + i * 4 * q, minor = b === 45;
+  // [nota, tiempos] seguidos en una sola lista
+  function pairs(a) { var r = []; for (var i = 0; i < a.length; i += 2) r.push([a[i], a[i + 1]]); return r; }
+
+  var VERSE = pairs([74,1,83,1,81,1,79,1, 74,3,74,.5,74,.5, 74,1,83,1,81,1,79,1, 76,4, 76,1,84,1,83,1,81,1, 78,4, 86,1,86,1,84,1,81,1, 83,4,
+    74,1,83,1,81,1,79,1, 74,4, 74,1,83,1,81,1,79,1, 76,3,76,1, 76,1,84,1,83,1,81,1, 86,1,86,1,86,1,86,1, 88,1,86,1,84,1,81,1, 79,2,86,2]);
+  var CH = pairs([83,1,83,1,83,2, 83,1,83,1,83,2, 83,1,86,1,79,1.5,81,.5, 83,4, 84,1,84,1,84,1.5,84,.5, 84,1,83,1,83,1,83,.5,83,.5]);
+  var CHORUS = CH.concat(pairs([83,1,81,1,81,1,83,1, 81,2,86,2]), CH, pairs([86,1,86,1,84,1,81,1, 79,4]));
+  var JB = VERSE.concat(CHORUS), JBASS = [43,43,43,48,48,50,50,43,43,43,43,48,48,50,50,43, 43,43,43,43,48,43,45,50,43,43,43,43,48,43,50,43], BQ = 60 / 184;
+  function jingle(out, t) {
+    var x = t, q = BQ;
+    JB.forEach(function (n) { bell(out, hz(n[0]), x, Math.max(.7, n[1] * q * 1.7), .2); soft(out, hz(n[0] - 12), x, n[1] * q, .07); x += n[1] * q; });
+    JBASS.forEach(function (b, i) {
+      var m = t + i * 4 * q;
       soft(out, hz(b), m, q * 1.8, .3); soft(out, hz(b + 7), m + 2 * q, q * 1.8, .22);
-      [1, 3].forEach(function (k) { [12, minor ? 15 : 16, 19].forEach(function (c) { soft(out, hz(b + c), m + k * q, q * .8, .06); }); });
-      for (var k = 0; k < 4; k++) { sleigh(out, m + k * q, .34); sleigh(out, m + (k + .5) * q, .16); }
+      [1, 3].forEach(function (k) { [12, b === 45 ? 15 : 16, 19].forEach(function (c) { soft(out, hz(b + c), m + k * q, q * .8, .06); }); });
+      for (var k = 0; k < 4; k++) { hiss(out, m + k * q, .3, 8200, 3, .1); hiss(out, m + (k + .5) * q, .13, 8200, 3, .1); }
     });
-    [79, 83, 86, 91].forEach(function (n, i) { bell(out, hz(n), x + i * .07, 2.4, .16); });
+    return x + 2 * q;
+  }
+  function pump() { if (bg && ctx.currentTime > nextT - 4) nextT = jingle(bg, Math.max(nextT, ctx.currentTime + .1)); }
+  function startBg() { if (!wantBg || bg || !make()) return; bg = newBus(.34); nextT = 0; pump(); clearInterval(poll); poll = setInterval(pump, 1000); }
+  function pauseBg() { clearInterval(poll); fade(bg, .25); bg = null; }
+  function background(on) { wantBg = on; if (on) { if (!fx) startBg(); } else pauseBg(); }
+
+  var WV = pairs([79,1,79,.5,81,.5,79,.5,78,.5, 76,1,76,1,76,1, 81,1,81,.5,83,.5,81,.5,79,.5, 78,1,74,1,74,1, 83,1,83,.5,84,.5,83,.5,81,.5, 79,1,76,1,74,.5,74,.5, 76,1,81,1,78,1, 79,2,74,1]);
+  var WR = pairs([79,1,79,1,79,1, 78,2,78,1, 79,1,78,1,76,1, 74,2,81,1, 83,1,81,1,79,1, 86,1,74,1,74,.5,74,.5, 76,1,81,1,78,1, 79,2,74,1]);
+  var WB = [[43,16],[48,16],[45,16],[50,16],[47,16],[52,15],[50,16],[43,16]], WC = [[43,16],[50,16],[52,15],[50,16],[43,16],[43,16],[50,16],[43,16]];
+  function celebrate() {
+    unlock(); if (!ctx) return false;
+    pauseBg(); fade(fx, .05); fx = newBus(.85);
+    var out = fx, q = 60 / 188, t = ctx.currentTime + .06, x;
+    // fanfarria y aplausos
+    [[0, 74, .14], [.16, 74, .14], [.32, 74, .14], [.48, 79, .5], [1, 76, .2], [1.24, 81, .2], [1.48, 86, 1]].forEach(function (n) { [0, -5, -12].forEach(function (d) { brass(out, hz(n[1] + d), t + n[0], n[2], .1); }); });
+    [0, .16, .32, .48, 1, 1.24, 1.48].forEach(function (d) { kick(out, t + d); });
+    [79, 83, 86, 91, 95].forEach(function (n, i) { bell(out, hz(n), t + 1.48 + i * .06, 2, .1); });
+    for (var i = 0; i < 170; i++) { var a = Math.random() * 5.5; hiss(out, t + 1.4 + a, .13 * (1 - a / 6.5), 1100 + Math.random() * 1400, 1.2, .05); }
+    x = t + 2.75; brass(out, hz(74), x - q, q * .9, .11);
+    WV.concat(WR, WV).forEach(function (n) { brass(out, hz(n[0]), x, n[1] * q * .93, .11); bell(out, hz(n[0] + 12), x, Math.max(.4, n[1] * q), .05); x += n[1] * q; });
+    WB.concat(WC, WB).forEach(function (b, k) {
+      var m = t + 2.75 + k * 3 * q; kick(out, m); soft(out, hz(b[0]), m, q * 1.3, .34);
+      [1, 2].forEach(function (p) { hiss(out, m + p * q, .3, 1700, .9, .09); [12, b[1], 19].forEach(function (c) { brass(out, hz(b[0] + c), m + p * q, q * .5, .035); }); });
+      for (var p = 0; p < 6; p++) hiss(out, m + p * q / 2, .14, 8200, 3, .08);
+    });
+    [79, 83, 86, 91].forEach(function (n, k) { bell(out, hz(n), x + k * .07, 2.4, .16); brass(out, hz(n - 12), x - q, q * 3, .07); });
+    clearTimeout(back); back = setTimeout(function () { fx = null; startBg(); }, (x - t + 2.8) * 1000);
     return true;
   }
-  function tick(n) { if (!ctx || ctx.state !== "running") return; if (!bus) openBus(); bell(bus, hz(67 + (3 - n) * 4), ctx.currentTime, 1, .3); }
-  function stop() { if (!bus) return; var b = bus; bus = null; try { b.gain.setTargetAtTime(0, ctx.currentTime, .08); setTimeout(function () { b.disconnect(); }, 500); } catch (e) {} }
-  window.Musica = { play: play, stop: stop, tick: tick, unlock: unlock, ready: function () { return !!ctx && ctx.state === "running"; } };
+  function tick(n) { if (!ctx || ctx.state !== "running") return; if (!fx) fx = newBus(.85); bell(fx, hz(67 + (3 - n) * 4), ctx.currentTime, 1, .3); }
+  function stop() { clearTimeout(back); fade(fx, .08); fx = null; startBg(); }
+  window.Musica = { play: celebrate, stop: stop, tick: tick, background: background, duck: pauseBg, isOn: function () { return wantBg && !!ctx && ctx.state === "running"; }, };
 
   /* ---------- revelación ---------- */
   var CSS =
@@ -127,6 +164,7 @@
 
     // 2) cuenta regresiva sobre el regalo
     later(function () {
+      if (music()) Musica.duck();
       var n = 3; t1.textContent = "Mi amigo secreto es…"; gift.classList.add("fast");
       (function step() {
         var old = gift.querySelector(".cd"); if (old) old.remove();
@@ -138,7 +176,7 @@
 
     // 3) se abre el regalo y sale la foto
     function reveal() {
-      main.textContent = ""; ov.classList.add("open"); flash.classList.add("go"); burst(cv, 180); if (music()) play();
+      main.textContent = ""; ov.classList.add("open"); flash.classList.add("go"); burst(cv, 180); if (music()) celebrate();
       var who = el("div", "who"), frame = el("div", "frame"), im = el("img"); im.alt = "Mi amigo secreto"; im.src = o.image || ""; frame.appendChild(im);
       [[8, 0], [10, 1], [8, 2], [10, 3]].forEach(function (s) {
         for (var i = 0; i < s[0]; i++) {
