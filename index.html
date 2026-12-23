@@ -318,12 +318,17 @@ function begin(restore){
   else{shuffle();startedAt=Date.now();moves=0}
   build();tick();clearInterval(timerId);timerId=setInterval(tick,500);
 }
-function start(){
+async function start(){
+  $("nmErr").textContent="Escribe tu nombre para entrar.";
   name=$("nm").value.trim();
   if(!name){$("nmErr").hidden=false;$("nm").focus();return}
   $("nmErr").hidden=true;
   try{localStorage.setItem("puz-name",name)}catch(e){}
   if(!live){begin(null);return}
+  $("go").disabled=true;
+  try{await checkReset(true);await refresh()}finally{$("go").disabled=false}
+  if(phase!=="intro")return;
+  if(lastDocs&&lastDocs.length){$("nmErr").textContent="Esta partida ya terminó. Espera a que se abra una nueva y vuelve a tocar el botón.";$("nmErr").hidden=false;return}
   enterLobby();
 }
 function win(){
@@ -456,7 +461,7 @@ $("again").addEventListener("click",()=>show("intro"));
 function renderLb(){
   const ol=$("lb");ol.textContent="";
   const docs=lastDocs||[];
-  $("lbWrap").hidden=!docs.length;$("lbMsg").hidden=docs.length>0;
+  $("lbWrap").hidden=!docs.length||phase==="intro"||phase==="restart";$("lbMsg").hidden=docs.length>0;
   if(!docs.length)$("lbMsg").textContent="Nadie lo ha armado todavía. ¡Sé el primero!";
   docs.forEach((d,i)=>{
     const v=d,li=document.createElement("li");
@@ -510,6 +515,7 @@ async function refresh(){
 let revealed=false;
 function checkReveal(){
   if(revealed||!lastDocs||!lastDocs.length||!window.Reveal)return;
+  if(phase==="intro"||phase==="restart")return; // quien no está jugando no ve la revelación
   revealed=true;
   Reveal.show({
     image:C.revealImage||imgSrc,name:C.revealName,

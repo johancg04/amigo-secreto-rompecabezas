@@ -102,7 +102,7 @@ $("spin").addEventListener("click",()=>{
     {const d=Fiesta.duo(C.revealName,tied[w].name);$("winner").textContent=d.title+": "+d.sub.replace("¡A","¡a")}Musica.play();
   })(t0);
 });
-let cur=[],revealed=false,plist=[],lastJoin="",fullT=0,startT=0;
+let late=false,old=false,cur=[],revealed=false,plist=[],lastJoin="",fullT=0,startT=0;
 const tieList=()=>{const ms=(+C.tieSeconds||0)*1000,t0=cur.length?cur[0].at:0;return cur.filter(d=>d.at-t0<=ms)};
 function startReveal(demo){
   if(revealed||!window.Reveal||(!cur.length&&!demo))return;
@@ -136,7 +136,7 @@ function checkReset(force){
   return resetP;
 }
 function onReset(){
-  revealed=false;cur=[];seen=new Set();plKey="";plist=[];lastJoin="";fullT=0;startT=0;
+  revealed=false;late=old=false;cur=[];seen=new Set();plKey="";plist=[];lastJoin="";fullT=0;startT=0;
   try{if(window.Reveal)Reveal.hide();Musica.stop()}catch(e){}
   clearInterval(cdTimer);$("cdo").hidden=true;$("pl").textContent="";$("plCount").textContent="Esperando jugadores…";
   setMode("lobby");
@@ -165,6 +165,11 @@ async function refresh(){
       const tieMs=(+C.tieSeconds||0)*1000,t0=docs.length?docs[0].at:0;
       setTie(docs.length?docs.filter(d=>d.at-t0<=tieMs):[]);
     }
+    if(late){ // la página se abrió con la partida ya empezada
+      late=false;
+      if(docs.length&&Date.now()+srvOff-docs[0].at>60000){revealed=true;old=true}
+    }
+    if(old&&docs.length){$("msg").hidden=false;$("msg").textContent="Esta partida ya terminó. Toca «Reiniciar partida» para abrir una sala nueva."}
     startReveal();
   }catch(e){}
 }
@@ -219,7 +224,7 @@ async function pollLobby(){
 function enterPlay(){setMode("play");refresh()}
 function beginCountdown(){
   if(mode!=="lobby")return;
-  if(startTarget-(Date.now()+srvOff)<=-1500){enterPlay();return}
+  if(startTarget-(Date.now()+srvOff)<=-1500){late=true;enterPlay();return}
   mode="countdown";
   const step=()=>{
     const rem=startTarget-(Date.now()+srvOff);
@@ -238,9 +243,13 @@ if(demo!==null){
   startReveal(true);
 }else{
   setMode("lobby");
+  let lastRef=0;
   const loop=async()=>{
-    if(!document.hidden){try{if(mode==="lobby")await pollLobby();else if(mode==="play")await refresh()}catch(e){}}
-    setTimeout(loop,mode==="lobby"?1000:mode==="countdown"?1000:(revealed?15000:4000));
+    if(!document.hidden){try{
+      if(mode==="lobby")await pollLobby();
+      else if(mode==="play"&&Date.now()-lastRef>=(revealed?15000:4000)){lastRef=Date.now();await refresh()}
+    }catch(e){}}
+    setTimeout(loop,1000);
   };
   loop();
 }
