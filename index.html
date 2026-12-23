@@ -3,170 +3,141 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#74142a">
 <title>¿Quién es mi amigo secreto? Arma el rompecabezas</title>
-<meta name="description" content="Arma el rompecabezas para descubrir quién es mi amigo secreto. El primero en terminar gana un premio.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<meta name="description" content="Arma el rompecabezas para descubrir quién es mi amigo secreto. El primero en terminar se lleva un regalito.">
+<link rel="preload" href="shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fiesta.css?v=5">
 <style>
-:root{--bg:#0c2f24;--bg2:#14503b;--cream:#fff8ec;--ink:#2a1f14;--muted:#6b5b4a;--red:#d63a2f;--red-d:#a92920;--gold:#f4b942;--line:#e9dcc6;--r:18px}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;font-family:Nunito,system-ui,sans-serif;color:var(--cream);background:radial-gradient(1200px 600px at 50% -10%,var(--bg2),var(--bg));background-attachment:fixed}
-h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;margin:0;line-height:1.1}
-button,input{font:inherit}
-[hidden]{display:none!important}
-:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<div class="snow" id="snow" aria-hidden="true"></div>
-<canvas id="confetti" aria-hidden="true"></canvas>
-
-<style>
-.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
-.snow i{position:absolute;top:-10px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:.7;animation:fall var(--d) linear var(--dl) infinite}
-@keyframes fall{to{transform:translate(var(--x),105vh)}}
-main{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:28px 16px 64px}
-.hero{text-align:center;padding:12px 0 22px}
-.kicker{display:inline-block;margin:0 0 12px;padding:6px 14px;border-radius:99px;background:rgba(244,185,66,.16);color:var(--gold);font-weight:800;font-size:.85rem;letter-spacing:.04em}
-.hero h1{font-size:clamp(2.1rem,8vw,3.4rem);font-weight:700;text-wrap:balance}
-.hero h1 span{color:var(--gold)}
-.lede{margin:14px auto 0;max-width:34ch;font-size:1.1rem;opacity:.92;text-wrap:balance}
-</style>
-<main>
-  <header class="hero">
-    <p class="kicker" id="kicker">Amigo secreto</p>
-    <h1>¿Quién es mi <span>amigo secreto</span>?</h1>
-    <p class="lede">Arma el rompecabezas para descubrirlo. <b>El primero en completarlo se lleva un premio.</b></p>
-  </header>
-
-<style>
-.card{background:var(--cream);color:var(--ink);border-radius:var(--r);padding:20px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
-.card + .card,.card + section,section + .card{margin-top:16px}
-.prize{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:linear-gradient(90deg,#fde7b0,#fff2cf);border:1px solid #f0d28a;margin-bottom:16px}
-.prize .em{font-size:2rem;line-height:1}
-.prize small{display:block;color:var(--muted);font-weight:600}
-.prize strong{font-family:Fredoka,sans-serif;font-size:1.2rem}
-.steps{margin:0 0 18px;padding:0;list-style:none;counter-reset:s;display:grid;gap:10px}
-.steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start}
-.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;display:grid;place-items:center;font-size:.9rem}
-label.f{display:block;font-weight:800;margin-bottom:6px}
-input[type=text]{width:100%;padding:13px 14px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink);font-size:1.05rem}
-input[type=text]:focus{border-color:var(--gold);outline:none;box-shadow:0 0 0 3px rgba(244,185,66,.4)}
-.err{color:var(--red-d);font-weight:700;margin:6px 0 0;font-size:.92rem}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;border:0;border-radius:14px;background:var(--red);color:#fff;font-weight:800;font-size:1.05rem;cursor:pointer;box-shadow:0 4px 0 var(--red-d);transition:transform .08s}
-.btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--red-d)}
-.btn.block{width:100%;margin-top:14px}
-.btn.ghost{background:transparent;color:var(--cream);box-shadow:none;border:2px solid rgba(255,248,236,.4);min-height:40px;padding:6px 14px;font-size:.95rem}
-.sample{margin:12px 0 0;padding:8px 12px;border-radius:10px;background:#eef3ff;color:#27406e;font-size:.88rem}
-</style>
-  <section id="intro" class="card">
-    <div class="prize"><span class="em" aria-hidden="true">🎁</span><div><small>Premio para el primero en terminar</small><strong id="prize">Premio sorpresa</strong></div></div>
-    <ol class="steps">
-      <li><span>Escribe tu nombre y entra a la sala de espera.</span></li>
-      <li><span>Cuando se dé la señal, todos empiezan a la vez: toca dos piezas para cambiarlas de lugar, o arrástralas.</span></li>
-      <li><span>El primero en encajarlas todas gana, y se revela quién es.</span></li>
-    </ol>
-    <label class="f" for="nm">Tu nombre</label>
-    <input id="nm" type="text" maxlength="30" autocomplete="given-name" placeholder="Ej. Lucía">
-    <p class="err" id="nmErr" hidden>Escribe tu nombre para entrar.</p>
-    <button class="btn block" id="go" type="button">¡Entrar a la sala!</button>
-    <p class="sample" id="sample" hidden>Modo de prueba: todavía no se cargó la foto real, por eso ves una imagen de ejemplo.</p>
-  </section>
-
-  <section id="restart" class="card" hidden style="text-align:center">
-    <div style="font-size:3.4rem" aria-hidden="true">🔄</div>
-    <h2>La partida se reinició</h2>
-    <p>Actualiza la página y vuelve a entrar con tu nombre para jugar la nueva partida.</p>
-    <button class="btn block" id="reload" type="button">Actualizar y volver a entrar</button>
-  </section>
-  <section id="lobby" class="card" hidden>
-    <div class="lobbyem" aria-hidden="true">⏳</div>
-    <h2 id="lobbyTitle">¡Ya estás dentro!</h2>
-    <p id="lobbyMsg">Espera en esta pantalla. El juego empieza para todos al mismo tiempo cuando se dé la señal.</p>
-    <div id="lobbyBig" aria-live="assertive"></div>
-    <p class="sample" id="lobbyWarn" hidden></p>
-  </section>
-
-<style>
-#lobby{text-align:center}
-#lobby .lobbyem{font-size:3.4rem;animation:lobbyspin 2.4s ease-in-out infinite}
-@keyframes lobbyspin{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
-#lobbyBig{font-family:Fredoka,sans-serif;font-weight:700;font-size:clamp(96px,38vw,220px);line-height:1;color:#d63a2f;min-height:1em}
-</style>
-
-<style>
-.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;flex-wrap:wrap}
-.chip{padding:8px 14px;border-radius:99px;background:rgba(255,248,236,.12);font-weight:800}
-.chip b{font-family:Fredoka,sans-serif;font-size:1.15rem;color:var(--gold);font-variant-numeric:tabular-nums}
+main{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:0 16px 48px}
+#lights{margin:0 -16px;padding-top:4px}
+#lights .bulb{animation:twinkle 3.2s ease-in-out infinite}#lights>:nth-child(3n) .bulb{animation-delay:-1.1s}#lights>:nth-child(3n+1) .bulb{animation-delay:-2.2s}
+.hero{text-align:center;padding:30px 0 28px}
+.hero h1{font-size:clamp(2.6rem,12.5vw,4.2rem)}
+.lede{margin:14px auto 0;max-width:30ch;font-size:1.12rem;line-height:1.45;text-wrap:balance}
+body[data-phase=game] .hero,body[data-phase=win] .hero,body[data-phase=game] #lights{display:none}
+body[data-phase=win] #lights{margin-bottom:30px}
+/* etiqueta de regalo */
+.tag{position:relative;background:var(--papel);color:var(--tinta);padding:50px 22px 24px;border-radius:44px 44px 14px 14px;box-shadow:0 18px 40px #1d020980}
+.tag::before{content:"";position:absolute;left:50%;top:17px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#5f1023;box-shadow:0 0 0 5px var(--oro)}
+.tag::after{content:"";position:absolute;left:50%;bottom:calc(100% - 26px);width:3px;height:44px;margin-left:-1.5px;background:var(--oro);border-radius:3px}
+.tag h2{font-size:2rem;color:var(--rojo2)}
+.tag p{line-height:1.5}
+.center{text-align:center}
+label.f{display:block;font-weight:700;font-size:1.05rem}
+input[type=text]{width:100%;margin-top:8px;padding:12px 14px;border:2px solid #d9b9a4;border-radius:10px;background:#fff;color:var(--tinta);font-size:1.3rem;font-weight:700}
+input[type=text]::placeholder{color:#a98f8f;font-weight:500}
+input[type=text]:focus{border-color:var(--rojo);outline:none;box-shadow:0 0 0 4px #d4213d2e}
+.err{color:var(--rojo2);font-weight:700;margin:8px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:12px 24px;border:0;border-radius:12px;background:var(--rojo);color:#fff;font-weight:800;font-size:1.15rem;cursor:pointer;box-shadow:0 5px 0 var(--rojo2);transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--rojo2)}
+.btn.block{width:100%;margin-top:16px}
+.btn.ghost{min-height:44px;padding:6px 16px;background:none;border:2px solid #fff9ee66;box-shadow:none;font-size:1rem}
+.how{margin:22px 0 0;padding:18px 0 0;border-top:2px dashed #e3cbb6;line-height:1.5}
+.sample{margin:14px 0 0;padding:10px 12px;border-radius:8px;background:#fdeac0;color:#5b3a00;font-size:.95rem}
+#lobbyBulb{display:grid;place-items:center;height:128px}
+#lobbyBulb .bulb{--b:64px}
+#lobbyBig{font-family:var(--display);font-size:clamp(130px,46vw,230px);line-height:1;color:var(--rojo)}
+#lobbyBig:empty{display:none}
+#lobbyBig:not(:empty)~.x{display:none}
+#lobby.cd #lobbyBulb{display:none}
+/* juego */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 12px}
+#clock{font-family:var(--display);font-size:2.1rem;line-height:1;color:var(--oro);font-variant-numeric:tabular-nums}
+.pg{font-weight:700}
+#progBulbs .bulb{--b:13px}
 #stage{display:flex;justify-content:center}
-#puzzle{margin:24px auto;position:relative;border-radius:12px;background:rgba(0,0,0,.28);box-shadow:0 12px 32px rgba(0,0,0,.4);touch-action:none;user-select:none;-webkit-user-select:none}
+#puzzle{margin:22px auto 14px;position:relative;border-radius:6px;background:#21030acc;box-shadow:0 0 0 7px #0a4a37,0 0 0 9px var(--oro),0 18px 40px #1d0209;touch-action:none;user-select:none;-webkit-user-select:none}
 .piece{position:absolute;left:0;top:0;cursor:grab;transition:transform .22s ease,filter .2s;touch-action:none;filter:drop-shadow(0 0 .6px rgba(0,0,0,.75)) drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}
 .piece .pi{position:absolute;background-repeat:no-repeat;pointer-events:auto}
-.piece.ok{filter:drop-shadow(0 0 1px rgba(244,185,66,.95)) drop-shadow(0 0 .5px rgba(244,185,66,.9))}
-.piece.sel{z-index:4;filter:drop-shadow(0 0 2px var(--gold)) drop-shadow(0 0 3px var(--gold)) drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+.piece.ok{filter:drop-shadow(0 0 1px rgba(255,201,77,.95)) drop-shadow(0 0 .5px rgba(255,201,77,.9))}
+.piece.sel{z-index:4;filter:drop-shadow(0 0 2px var(--oro)) drop-shadow(0 0 3px var(--oro)) drop-shadow(0 6px 8px rgba(0,0,0,.45))}
 .piece.drag{z-index:6;transition:none;cursor:grabbing;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 12px 14px rgba(0,0,0,.5))}
 #puzzle.solved{overflow:hidden}
 #puzzle.solved .piece{filter:none;transition:none}
 #puzzle.solved .pi{clip-path:none!important}
-body{overflow-x:hidden}
-.hint{margin:12px 0 0;text-align:center;opacity:.85;font-size:.95rem}
+.hint{margin:22px 0 0;text-align:center;line-height:1.45;text-wrap:balance}
+/* final */
+#winTitle{overflow-wrap:anywhere}
+#reveal{margin:18px auto 0;width:100%;max-width:400px;border-radius:6px;box-shadow:0 0 0 7px #0a4a37,0 0 0 9px var(--oro);background-size:cover;background-position:center}
+.who{margin:26px 0 0;font-weight:600}
+.who b{display:block;font-family:var(--display);font-weight:400;font-size:3.4rem;line-height:1.1;color:var(--rojo)}
+.rank{margin:16px 0 0;padding:14px;border-radius:10px;background:#f6e6d4;font-weight:700}
+.rank.first{background:var(--oro);font-size:1.15rem}
+.stats{margin:12px 0 0;color:var(--suave);font-weight:600}
+#win .btn{margin-top:16px}
+/* tabla */
+.lb{margin-top:34px}
+.lb h2{font-size:1.7rem;margin-bottom:10px}
+.lb ol{list-style:none;margin:0;padding:0}
+.lb li{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:12px 4px;border-bottom:1px solid #fff9ee33}
+.lb li.top{padding:12px 14px;margin:0 -10px;border:0;border-radius:10px;background:var(--oro);color:var(--tinta)}
+.lb li.me .nm::after{content:" (tú)";font-weight:600}
+.lb .pos{font-family:var(--display);font-size:1.3rem;text-align:center}
+.lb .nm{font-weight:800;overflow-wrap:anywhere}
+.lb .tm{font-variant-numeric:tabular-nums;font-weight:800;text-align:right}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+@media (min-width:600px){.tag{padding:56px 36px 32px}}
 </style>
+</head>
+<body data-phase="intro">
+<div class="snow" id="snow" aria-hidden="true"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<main>
+  <div class="strand" id="lights" aria-hidden="true"></div>
+  <header class="hero">
+    <h1>¿Quién es mi amigo secreto?</h1>
+    <p class="lede">Arma el rompecabezas antes que nadie y llévate un regalito.</p>
+  </header>
+
+  <section id="intro" class="tag">
+    <label class="f" for="nm">Tu nombre</label>
+    <input id="nm" type="text" maxlength="30" autocomplete="given-name" placeholder="Ej. Lucía">
+    <p class="err" id="nmErr" hidden>Escribe tu nombre para entrar.</p>
+    <button class="btn block" id="go" type="button">Entrar a la sala</button>
+    <p class="how">Todos empiezan a la vez. Toca dos piezas para cambiarlas de lugar, o arrástralas.</p>
+    <p class="sample" id="sample" hidden>Modo de prueba: todavía no se cargó la foto real, por eso ves una imagen de ejemplo.</p>
+  </section>
+
+  <section id="restart" class="tag center" hidden>
+    <h2>La partida se reinició</h2>
+    <p>Actualiza la página y vuelve a entrar con tu nombre para jugar la nueva partida.</p>
+    <button class="btn block" id="reload" type="button">Actualizar y volver a entrar</button>
+  </section>
+
+  <section id="lobby" class="tag center" hidden>
+    <div id="lobbyBulb" aria-hidden="true"></div>
+    <h2 id="lobbyTitle">¡Ya estás dentro!</h2>
+    <p id="lobbyMsg"></p>
+    <div id="lobbyBig" aria-live="assertive"></div>
+    <p class="sample" id="lobbyWarn" hidden></p>
+  </section>
+
   <section id="game" hidden>
     <div class="bar">
-      <span class="chip">⏱ <b id="clock">0:00</b></span>
-      <span class="chip" aria-live="polite"><b id="prog">0</b> de <span id="tot">16</span> en su lugar</span>
+      <span id="clock" aria-label="Tiempo">0:00</span>
+      <span class="pg" aria-live="polite"><span id="prog">0</span> de <span id="tot">16</span> en su lugar</span>
       <button class="btn ghost" id="quit" type="button">Salir</button>
     </div>
+    <div class="strand" id="progBulbs" aria-hidden="true"></div>
     <div id="stage"><div id="puzzle" role="group" aria-label="Rompecabezas"></div></div>
-    <p class="hint">Toca una pieza y luego otra para cambiarlas. En el celular también puedes arrastrar.</p>
+    <p class="hint">Toca una pieza y luego otra para cambiarlas, o arrástralas.</p>
   </section>
 
-<style>
-#win .card{text-align:center}
-#win h2{font-size:clamp(1.7rem,6vw,2.3rem);color:var(--red-d)}
-#reveal{margin:16px auto 0;width:100%;max-width:520px;border-radius:14px;overflow:hidden;box-shadow:0 10px 26px rgba(0,0,0,.3);background-size:cover;background-position:center}
-.who{margin:16px 0 0;color:var(--muted);font-weight:700}
-.who b{display:block;font-family:Fredoka,sans-serif;font-size:clamp(1.8rem,7vw,2.6rem);color:var(--ink);margin-top:2px}
-.rank{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:#f3ead8;font-weight:700}
-.rank.first{background:linear-gradient(90deg,#fde7b0,#ffe08a);color:#5b3a00}
-.stats{margin:10px 0 0;color:var(--muted);font-weight:600}
-#win .btn{margin-top:14px}
-</style>
-  <section id="win" hidden>
-    <div class="card">
-      <h2 id="winTitle">¡Lo lograste!</h2>
-      <div id="reveal" role="img" aria-label="Foto de mi amigo secreto"></div>
-      <p class="who"><span id="revealLine"></span><b id="revealName"></b></p>
-      <p class="sample" id="sample2" hidden>Imagen de ejemplo: aquí aparecerá la foto y el nombre reales.</p>
-      <p class="rank" id="rank">Guardando tu resultado…</p>
-      <p class="stats" id="stats"></p>
-      <button class="btn" id="again" type="button">Volver al inicio</button>
-    </div>
+  <section id="win" class="tag center" hidden>
+    <h2 id="winTitle">¡Lo lograste!</h2>
+    <div id="reveal" role="img" aria-label="Foto de mi amigo secreto"></div>
+    <p class="who"><span id="revealLine"></span><b id="revealName"></b></p>
+    <p class="sample" id="sample2" hidden>Imagen de ejemplo: aquí aparecerá la foto y el nombre reales.</p>
+    <p class="rank" id="rank">Guardando tu resultado…</p>
+    <p class="stats" id="stats"></p>
+    <button class="btn" id="again" type="button">Volver al inicio</button>
   </section>
 
-<style>
-.lb h2{font-size:1.35rem;margin-bottom:4px}
-.lb p.sub{margin:0 0 12px;color:var(--muted);font-weight:600}
-.lb ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.lb li{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:#f6efe0}
-.lb li.me{outline:2px solid var(--gold)}
-.lb li.top{background:linear-gradient(90deg,#fde7b0,#ffe9a8)}
-.lb .pos{font-family:Fredoka,sans-serif;font-weight:700;font-size:1.1rem;text-align:center}
-.lb .nm{font-weight:800;overflow-wrap:anywhere}
-.lb .nm small{display:block;color:var(--muted);font-weight:600}
-.lb .tm{font-variant-numeric:tabular-nums;font-weight:800;text-align:right}
-.lb .tm small{display:block;color:var(--muted);font-weight:600}
-.lb .empty{color:var(--muted);font-weight:600;padding:6px 0}
-#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
-</style>
-  <section class="card lb" id="lbWrap" style="margin-top:16px">
+  <section class="lb" id="lbWrap" hidden>
     <h2>Ya lo armaron</h2>
-    <p class="sub" id="lbSub">El primero de la lista se lleva el premio.</p>
     <ol id="lb"></ol>
-    <p class="empty" id="lbMsg">Cargando la tabla…</p>
+    <p id="lbMsg"></p>
   </section>
 </main>
 
@@ -188,13 +159,11 @@ const deviceId=playerId();
 let uid=deviceId,lastDocs=null;
 
 /* ---------- textos de la config ---------- */
-$("kicker").textContent=C.kicker;
-$("prize").textContent=C.prize;
+Fiesta.strand($("lights"),11,true);Fiesta.snow($("snow"),22);Fiesta.strand($("progBulbs"),N,false);
 $("tot").textContent=N;
 try{const n=localStorage.getItem("puz-name");if(n)$("nm").value=n}catch(e){}
 
 /* ---------- nieve ---------- */
-(()=>{const s=$("snow");for(let i=0;i<26;i++){const f=document.createElement("i");f.style.cssText=`left:${Math.random()*100}%;--s:${3+Math.random()*5}px;--d:${9+Math.random()*10}s;--dl:-${Math.random()*14}s;--x:${(Math.random()-.5)*120}px`;s.appendChild(f)}})();
 
 /* ---------- imagen ---------- */
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -220,7 +189,7 @@ function loadImage(){
 }
 
 /* ---------- pantallas ---------- */
-function show(p){phase=p;lobbyRun++;clearTimeout(lobbyTimer);clearInterval(cdTimer);for(const id of["intro","lobby","game","win","restart"])$(id).hidden=id!==p;window.scrollTo({top:0})}
+function show(p){phase=p;document.body.dataset.phase=p;lobbyRun++;clearTimeout(lobbyTimer);clearInterval(cdTimer);for(const id of["intro","lobby","game","win","restart"])$(id).hidden=id!==p;window.scrollTo({top:0})}
 const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const tod=t=>new Date(t).toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
 
@@ -281,7 +250,7 @@ function layout(){
     if(!el.classList.contains("drag"))el.style.transform=`translate(${x}px,${y}px)`;
     const good=p===s;if(good)ok++;el.classList.toggle("ok",good);
   });
-  $("prog").textContent=ok;
+  $("prog").textContent=ok;[...$("progBulbs").querySelectorAll(".bulb")].forEach((b,i)=>b.classList.toggle("on",i<ok));
   return ok;
 }
 function build(){
@@ -400,9 +369,9 @@ function updateRank(){
   const el=$("rank");el.className="rank";
   if(saved==="ok"&&lastDocs){
     const i=lastDocs.findIndex(d=>d.player_id===uid),tie=tiedDocs(),n=tie.length;
-    const prize=n>1?`El premio se decide con una ruleta entre las ${n} primeras personas.`:`El premio es para ${lastDocs[0].name||"el primero"}.`;
-    if(i>=0&&i<n&&n>1){el.classList.add("first");el.textContent=`🎡 ¡Empate! Terminaste entre las ${n} primeras personas, casi al mismo tiempo. ${C.hostName} girará la ruleta en la pantalla para decidir quién se lleva el premio.`;return}
-    if(i===0){el.classList.add("first");el.textContent=`🏆 ¡Fuiste el primero! Reclama tu premio con ${C.hostName}: ${C.prize}.`;return}
+    const prize=n>1?`El regalito se decide con una ruleta entre las ${n} primeras personas.`:`El regalito es para ${lastDocs[0].name||"el primero"}.`;
+    if(i>=0&&i<n&&n>1){el.classList.add("first");el.textContent=`¡Empate! Terminaste entre las ${n} primeras personas, casi al mismo tiempo. ${C.hostName} girará la ruleta en la pantalla para decidir quién se lleva el regalito.`;return}
+    if(i===0){el.classList.add("first");el.textContent=`¡Fuiste el primero! Acércate a ${C.hostName} por tu regalito.`;return}
     if(i>0){el.textContent=`Quedaste en el lugar ${i+1}. ${prize}`;return}
     if(i<0&&lastDocs.length>=10){el.textContent=`¡Lo lograste! Ya hay 10 o más personas que terminaron antes. ${prize}`;return}
   }
@@ -421,9 +390,10 @@ async function joinPost(){
   return false;
 }
 function enterLobby(){
-  show("lobby");startTarget=0;
+  show("lobby");startTarget=0;$("lobby").classList.remove("cd");
+  $("lobbyBulb").replaceChildren(Fiesta.bulb(Fiesta.colorOf(deviceId),true));
   $("lobbyTitle").textContent="¡Ya estás dentro, "+name+"!";
-  $("lobbyMsg").hidden=false;$("lobbyMsg").textContent="Espera en esta pantalla. El juego empieza para todos al mismo tiempo cuando se dé la señal.";
+  $("lobbyMsg").hidden=false;$("lobbyMsg").textContent="Tu luz ya está encendida en la pantalla grande. No cierres esta página: el juego empieza para todos a la vez.";
   $("lobbyBig").textContent="";$("lobbyWarn").hidden=true;
   const run=lobbyRun;
   (async()=>{
@@ -464,6 +434,7 @@ async function watchStart(run,first){
 }
 function runCountdown(){
   clearInterval(cdTimer);
+  $("lobby").classList.add("cd");
   const step=()=>{
     if(phase!=="lobby"){clearInterval(cdTimer);return}
     const rem=startTarget-(Date.now()+srvOff);
@@ -485,16 +456,15 @@ $("again").addEventListener("click",()=>show("intro"));
 function renderLb(){
   const ol=$("lb");ol.textContent="";
   const docs=lastDocs||[];
-  $("lbMsg").hidden=docs.length>0;
+  $("lbWrap").hidden=!docs.length;$("lbMsg").hidden=docs.length>0;
   if(!docs.length)$("lbMsg").textContent="Nadie lo ha armado todavía. ¡Sé el primero!";
   docs.forEach((d,i)=>{
     const v=d,li=document.createElement("li");
     if(i===0)li.className="top";if(d.player_id===uid)li.classList.add("me");
-    const pos=document.createElement("span");pos.className="pos";pos.textContent=i===0?"🏆":String(i+1);
+    const pos=document.createElement("span");pos.className="pos";pos.textContent=String(i+1);
     const nm=document.createElement("span");nm.className="nm";nm.textContent=String(v.name||"Alguien").slice(0,30);
-    if(i===0){const s=document.createElement("small");s.textContent="Se lleva el premio";nm.appendChild(s)}
+    
     const tm=document.createElement("span");tm.className="tm";tm.textContent=fmt(+v.duration_ms||0);
-    const s2=document.createElement("small");s2.textContent="terminó "+tod(Date.parse(v.finished_at)||0);tm.appendChild(s2);
     li.append(pos,nm,tm);ol.appendChild(li);
   });
 }
@@ -535,7 +505,7 @@ async function refresh(){
     if(round!==resetAt)return;
     lastDocs=rows.filter(x=>x.document).map(x=>{const f=x.document.fields||{};return{player_id:x.document.name.split("/").pop(),name:(f.name&&f.name.stringValue)||"",duration_ms:+((f.durationMs&&f.durationMs.integerValue)||0),finished_at:(f.finishedAt&&f.finishedAt.timestampValue)||""}});
     renderLb();updateRank();checkReveal();
-  }catch(e){if(!lastDocs)$("lbMsg").textContent="La tabla no está disponible ahora."}
+  }catch(e){if(!lastDocs)$("lbWrap").hidden=false,$("lbMsg").textContent="La tabla no está disponible ahora."}
 }
 let revealed=false;
 function checkReveal(){
@@ -543,17 +513,18 @@ function checkReveal(){
   revealed=true;
   Reveal.show({
     image:C.revealImage||imgSrc,name:C.revealName,
+    music:()=>!!(lastDocs&&lastDocs[0]&&lastDocs[0].player_id===uid), // en los celulares solo suena el del ganador
     final:()=>{
       const tie=tiedDocs(),first=lastDocs[0],me=first.player_id===uid;
-      if(tie.length>1)return{title:"🎡 ¡Empate!",sub:`${tie.map(d=>d.name||"Alguien").join(", ")} terminaron casi al mismo tiempo.`,small:`${C.hostName} girará la ruleta en la pantalla para decidir quién se lleva el regalito.`};
-      return me?{title:`🏆 ¡Eres tú, ${first.name||"campeón"}!`,sub:"¡Acércate por tu regalito!",small:"Fuiste el primero en armar el rompecabezas."}
-               :{title:`🏆 ${first.name||"Alguien"}`,sub:"¡Acércate por tu regalito!",small:"Fue el primero en armar el rompecabezas."};
+      if(tie.length>1)return{title:"¡Empate!",sub:`${tie.map(d=>d.name||"Alguien").join(", ")} terminaron casi al mismo tiempo.`,small:`${C.hostName} girará la ruleta en la pantalla para decidir quién se lleva el regalito.`};
+      return me?{title:`¡Eres tú, ${first.name||"campeón"}!`,sub:"¡Acércate por tu regalito!",small:"Fuiste el primero en armar el rompecabezas."}
+               :{title:`${first.name||"Alguien"}`,sub:"¡Acércate por tu regalito!",small:"Fue el primero en armar el rompecabezas."};
     },
     closeLabel:"Cerrar"
   });
 }
 function connect(){
-  if(!live){$("lbMsg").textContent="La tabla en vivo está desactivada. Muéstrale tu pantalla final a "+C.hostName+" para reclamar el premio.";return}
+  if(!live){$("lbWrap").hidden=false;$("lbMsg").textContent="La tabla en vivo está desactivada. Muéstrale tu pantalla final a "+C.hostName+" para reclamar el premio.";return}
   const loop=async()=>{if(!document.hidden&&phase!=="lobby")await refresh();setTimeout(loop,revealed?15000:4000)};
   loop();
 }

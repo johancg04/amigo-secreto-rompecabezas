@@ -4,7 +4,7 @@ window.CONFIG = {
   kicker: "Amigo secreto · Navidad 2026",
   prize: "Premio sorpresa",               // qué se gana el primero
   revealName: "Axel",                         // nombre de tu amigo secreto (se muestra al terminar)
-  revealLine: "¡Lo descubriste! Acércate por tu regalito 🎁",
+  revealLine: "Mi amigo secreto es",
   image: "p-71d0.jpg",                    // imagen con la cara tapada: es la que se arma
   revealImage: "p-4be1.jpg",              // foto real: solo se muestra al terminar
   // Firebase (Firestore). La clave web es pública por diseño; las reglas de seguridad limitan lo que se puede hacer.
