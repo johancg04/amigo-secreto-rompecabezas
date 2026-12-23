@@ -172,13 +172,14 @@ const C=Object.assign({hostName:"el anfitrión",kicker:"Amigo secreto",prize:"Pr
 const $=id=>document.getElementById(id);
 const N=C.cols*C.rows;
 let imgSrc="",ratio=4/3,isSample=false;
-let lobbyTimer=0,cdTimer=0,startTarget=0,srvOff=0;
+let lobbyRun=0,lobbyTimer=0,cdTimer=0,startTarget=0,srvOff=0;
 let phase="intro",name="",slots=[],startedAt=0,moves=0,timerId=0,W=0,H=0,pw=0,ph=0,els=[],sel=null,drag=null,saved="",result=null;
 function playerId(){try{let i=localStorage.getItem("puz-id");if(!i){i=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());localStorage.setItem("puz-id",i)}return i}catch(e){return"t"+Date.now()}}
 const PID=C.firebaseProject||"",KEY=C.firebaseKey||"";
 const live=!!(PID&&KEY);
 const DB="https://firestore.googleapis.com/v1/projects/"+PID+"/databases/(default)/documents";
-let uid=playerId(),lastDocs=null;
+const deviceId=playerId();
+let uid=deviceId,lastDocs=null;
 
 /* ---------- textos de la config ---------- */
 $("kicker").textContent=C.kicker;
@@ -213,7 +214,7 @@ function loadImage(){
 }
 
 /* ---------- pantallas ---------- */
-function show(p){phase=p;if(p!=="lobby"){clearTimeout(lobbyTimer);clearInterval(cdTimer)}for(const id of["intro","lobby","game","win"])$(id).hidden=id!==p;window.scrollTo({top:0})}
+function show(p){phase=p;lobbyRun++;clearTimeout(lobbyTimer);clearInterval(cdTimer);for(const id of["intro","lobby","game","win"])$(id).hidden=id!==p;window.scrollTo({top:0})}
 const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const tod=t=>new Date(t).toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
 
@@ -355,7 +356,7 @@ function win(){
   const finishedAt=Date.now();
   result={finishedAt,durationMs:finishedAt-startedAt};
   phase="done";puzzle.classList.add("solved");
-  setTimeout(()=>{showWin();submit()},900);
+  setTimeout(()=>{if(phase!=="done")return;showWin();submit()},900);
 }
 function showWin(){
   show("win");saved="";
@@ -369,13 +370,18 @@ function showWin(){
 }
 async function submit(){
   if(!live){saved="offline";updateRank();return}
-  try{
-    const body={writes:[{update:{name:`projects/${PID}/databases/(default)/documents/finishers/${uid}`,fields:{name:{stringValue:name},durationMs:{integerValue:String(result.durationMs)},moves:{integerValue:String(moves)}}},updateTransforms:[{fieldPath:"finishedAt",setToServerValue:"REQUEST_TIME"}],currentDocument:{exists:false}}]};
-    const r=await fetch(DB+":commit?key="+encodeURIComponent(KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-    let dup=false;
-    if(!r.ok&&(r.status===400||r.status===409)){const t=await r.text();dup=/ALREADY_EXISTS|FAILED_PRECONDITION/.test(t)}
-    saved=(r.ok||dup)?"ok":"offline";
-  }catch(e){saved="offline"}
+  saved="";
+  for(let i=0;i<4&&saved!=="ok";i++){
+    if(i)await new Promise(r=>setTimeout(r,1500*i));
+    await checkReset(true);
+    if(phase!=="win")return;               // se reinició la partida: este resultado ya no cuenta
+    try{
+      const body={writes:[{update:{name:`projects/${PID}/databases/(default)/documents/finishers/${uid}`,fields:{name:{stringValue:name},durationMs:{integerValue:String(result.durationMs)},moves:{integerValue:String(moves)}}},updateTransforms:[{fieldPath:"finishedAt",setToServerValue:"REQUEST_TIME"}],currentDocument:{exists:false}}]};
+      const r=await fetch(DB+":commit?key="+encodeURIComponent(KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      if(r.ok||/ALREADY_EXISTS|FAILED_PRECONDITION/.test(await r.text()))saved="ok";
+    }catch(e){}
+  }
+  if(saved!=="ok")saved="offline";
   await refresh();updateRank();
 }
 function tiedDocs(){
@@ -413,13 +419,25 @@ function enterLobby(){
   $("lobbyTitle").textContent="¡Ya estás dentro, "+name+"!";
   $("lobbyMsg").hidden=false;$("lobbyMsg").textContent="Espera en esta pantalla. El juego empieza para todos al mismo tiempo cuando se dé la señal.";
   $("lobbyBig").textContent="";$("lobbyWarn").hidden=true;
-  joinPost().then(ok=>{if(!ok&&phase==="lobby"){$("lobbyWarn").hidden=false;$("lobbyWarn").textContent="No pude anotarte en la lista de la sala, pero igual jugarás cuando empiece."}});
-  watchStart();
+  const run=lobbyRun;
+  (async()=>{
+    let ok=false;
+    for(let i=0;i<5&&!ok&&run===lobbyRun;i++){
+      if(i)await new Promise(r=>setTimeout(r,2000));
+      await checkReset(true);
+      if(run!==lobbyRun)return;
+      if(resetKnown)ok=await joinPost();
+    }
+    return ok;
+  })().then(ok=>{if(ok===false&&run===lobbyRun){$("lobbyWarn").hidden=false;$("lobbyWarn").textContent="No pude anotarte en la lista de la sala, pero igual jugarás cuando empiece."}});
+  watchStart(run,true);
 }
-async function watchStart(){
-  if(phase!=="lobby")return;
+async function watchStart(run,first){
+  if(run!==lobbyRun)return;
   try{
-    await checkReset();
+    await checkReset(first);
+    if(run!==lobbyRun)return;
+    if(!resetKnown)throw 0;
     const q={from:[{collectionId:"starts"}],orderBy:[{field:{fieldPath:"at"},direction:"ASCENDING"}],limit:1};
     if(resetAt)q.where={fieldFilter:{field:{fieldPath:"at"},op:"GREATER_THAN",value:{timestampValue:resetAt}}};
     const t0=Date.now();
@@ -427,14 +445,16 @@ async function watchStart(){
     if(r.ok){
       const rows=await r.json(),t1=Date.now();
       const d=rows.find(x=>x.document),rt=(rows.find(x=>x.readTime)||{}).readTime;
-      if(d&&rt&&phase==="lobby"){
+      if(d&&rt){
+        await checkReset(true);
+        if(run!==lobbyRun)return;
         srvOff=Date.parse(rt)-(t0+t1)/2;
         startTarget=Date.parse(d.document.fields.at.timestampValue)+START_DELAY;
         runCountdown();return;
       }
     }
   }catch(e){}
-  lobbyTimer=setTimeout(watchStart,2000);
+  if(run===lobbyRun)lobbyTimer=setTimeout(()=>watchStart(run),2000);
 }
 function runCountdown(){
   clearInterval(cdTimer);
@@ -471,37 +491,41 @@ function renderLb(){
     li.append(pos,nm,tm);ol.appendChild(li);
   });
 }
-let resetAt="",resetT=0;
-async function checkReset(){
-  if(Date.now()-resetT<12000)return;
-  resetT=Date.now();
-  try{
-    const r=await fetch(DB+":runQuery?key="+encodeURIComponent(KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{from:[{collectionId:"resets"}],orderBy:[{field:{fieldPath:"at"},direction:"DESCENDING"}],limit:1}})});
-    if(!r.ok)return;
-    const rows=(await r.json()).filter(x=>x.document);
-    const at=rows.length?(((rows[0].document.fields||{}).at||{}).timestampValue||""):"";
-    const changed=at!==resetAt;
-    resetAt=at;
-    if(changed&&resetKnown)onReset();
-    resetKnown=true;
-  }catch(e){}
+let resetAt="",resetT=0,resetKnown=false,resetP=null;
+function checkReset(force){
+  if(resetP)return resetP;
+  if(!force&&resetKnown&&Date.now()-resetT<12000)return Promise.resolve();
+  resetP=(async()=>{
+    try{
+      const r=await fetch(DB+":runQuery?key="+encodeURIComponent(KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{from:[{collectionId:"resets"}],orderBy:[{field:{fieldPath:"at"},direction:"DESCENDING"}],limit:1}})});
+      if(!r.ok)return;
+      const rows=(await r.json()).filter(x=>x.document);
+      const at=rows.length?(((rows[0].document.fields||{}).at||{}).timestampValue||""):"";
+      const changed=at!==resetAt,known=resetKnown;
+      resetAt=at;resetKnown=true;resetT=Date.now();
+      uid=deviceId+"_"+(Date.parse(at)||0); // un identificador por partida
+      if(changed&&known)onReset();
+    }catch(e){}finally{resetP=null}
+  })();
+  return resetP;
 }
-let resetKnown=false;
 function onReset(){
   revealed=false;lastDocs=[];
   try{if(window.Reveal)Reveal.hide()}catch(e){}
-  try{uid=crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now();localStorage.setItem("puz-id",uid)}catch(e){}
-  renderLb();updateRank();
-  if(phase==="lobby")enterLobby();
+  renderLb();
+  if(phase!=="intro"&&name){clearInterval(timerId);enterLobby()}
 }
 async function refresh(){
   try{
     await checkReset();
+    if(!resetKnown)throw 0;
+    const round=resetAt;
     const q={from:[{collectionId:"finishers"}],orderBy:[{field:{fieldPath:"finishedAt"},direction:"ASCENDING"}],limit:10};
     if(resetAt)q.where={fieldFilter:{field:{fieldPath:"finishedAt"},op:"GREATER_THAN",value:{timestampValue:resetAt}}};
     const r=await fetch(DB+":runQuery?key="+encodeURIComponent(KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:q})});
     if(!r.ok)throw 0;
     const rows=await r.json();
+    if(round!==resetAt)return;
     lastDocs=rows.filter(x=>x.document).map(x=>{const f=x.document.fields||{};return{player_id:x.document.name.split("/").pop(),name:(f.name&&f.name.stringValue)||"",duration_ms:+((f.durationMs&&f.durationMs.integerValue)||0),finished_at:(f.finishedAt&&f.finishedAt.timestampValue)||""}});
     renderLb();updateRank();checkReveal();
   }catch(e){if(!lastDocs)$("lbMsg").textContent="La tabla no está disponible ahora."}

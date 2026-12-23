@@ -95,22 +95,23 @@ function startReveal(demo){
     closeLabel:"Cerrar"
   });
 }
-let resetAt="",resetT=0;
-async function checkReset(){
-  if(Date.now()-resetT<12000)return;
-  resetT=Date.now();
-  try{
-    const r=await fetch(DB+":runQuery?key="+encodeURIComponent(C.firebaseKey),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{from:[{collectionId:"resets"}],orderBy:[{field:{fieldPath:"at"},direction:"DESCENDING"}],limit:1}})});
-    if(!r.ok)return;
-    const rows=(await r.json()).filter(x=>x.document);
-    const at=rows.length?(((rows[0].document.fields||{}).at||{}).timestampValue||""):"";
-    const changed=at!==resetAt;
-    resetAt=at;
-    if(changed&&resetKnown)onReset();
-    resetKnown=true;
-  }catch(e){}
+let resetAt="",resetT=0,resetKnown=false,resetP=null;
+function checkReset(force){
+  if(resetP)return resetP;
+  if(!force&&resetKnown&&Date.now()-resetT<12000)return Promise.resolve();
+  resetP=(async()=>{
+    try{
+      const r=await fetch(DB+":runQuery?key="+encodeURIComponent(C.firebaseKey),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{from:[{collectionId:"resets"}],orderBy:[{field:{fieldPath:"at"},direction:"DESCENDING"}],limit:1}})});
+      if(!r.ok)return;
+      const rows=(await r.json()).filter(x=>x.document);
+      const at=rows.length?(((rows[0].document.fields||{}).at||{}).timestampValue||""):"";
+      const changed=at!==resetAt,known=resetKnown;
+      resetAt=at;resetKnown=true;resetT=Date.now();
+      if(changed&&known)onReset();
+    }catch(e){}finally{resetP=null}
+  })();
+  return resetP;
 }
-let resetKnown=false;
 function onReset(){
   revealed=false;cur=[];seen=new Set();plKey="";
   try{if(window.Reveal)Reveal.hide()}catch(e){}
@@ -120,11 +121,14 @@ function onReset(){
 async function refresh(){
   try{
     await checkReset();
+    if(!resetKnown)throw 0;
+    const round=resetAt;
     const q={from:[{collectionId:"finishers"}],orderBy:[{field:{fieldPath:"finishedAt"},direction:"ASCENDING"}],limit:8};
     if(resetAt)q.where={fieldFilter:{field:{fieldPath:"finishedAt"},op:"GREATER_THAN",value:{timestampValue:resetAt}}};
     const r=await fetch(DB+":runQuery?key="+encodeURIComponent(C.firebaseKey),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:q})});
     if(!r.ok)throw 0;
     const rows=(await r.json()).filter(x=>x.document);
+    if(round!==resetAt||mode!=="play")return;
     const docs=rows.map(x=>{const f=x.document.fields||{};return{id:x.document.name.split("/").pop(),name:((f.name&&f.name.stringValue)||"Alguien").slice(0,30),ms:+((f.durationMs&&f.durationMs.integerValue)||0),at:Date.parse((f.finishedAt&&f.finishedAt.timestampValue)||"")||0}});
     cur=docs;
     const ol=$("lb");ol.textContent="";
@@ -156,16 +160,19 @@ async function runQ(sq){
 const after=f=>resetAt?{fieldFilter:{field:{fieldPath:f},op:"GREATER_THAN",value:{timestampValue:resetAt}}}:undefined;
 async function pollLobby(){
   await checkReset();
-  if(mode!=="lobby")return;
+  if(mode!=="lobby"||!resetKnown)return;
+  const round=resetAt;
   const t0=Date.now();
   const sq={from:[{collectionId:"starts"}],orderBy:[{field:{fieldPath:"at"},direction:"ASCENDING"}],limit:1};
   if(resetAt)sq.where=after("at");
   const rows=await runQ(sq),t1=Date.now();
   const d=rows.find(x=>x.document),rt=(rows.find(x=>x.readTime)||{}).readTime;
+  if(round!==resetAt||mode!=="lobby")return;
   if(d&&rt){srvOff=Date.parse(rt)-(t0+t1)/2;startTarget=Date.parse(d.document.fields.at.timestampValue)+START_DELAY;beginCountdown();return}
   const pq={from:[{collectionId:"players"}],orderBy:[{field:{fieldPath:"joinedAt"},direction:"ASCENDING"}],limit:60};
   if(resetAt)pq.where=after("joinedAt");
   const docs=(await runQ(pq)).filter(x=>x.document).map(x=>({id:x.document.name.split("/").pop(),name:((x.document.fields.name&&x.document.fields.name.stringValue)||"Alguien").slice(0,30)}));
+  if(round!==resetAt)return;
   const key=docs.map(x=>x.id).join("|");
   if(key===plKey)return;plKey=key;
   const ul=$("pl");ul.textContent="";
@@ -222,7 +229,7 @@ if(demo!==null){
     ]};
     try{
       const r=await fetch(DB+":commit?key="+encodeURIComponent(C.firebaseKey),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-      if(r.ok){m.textContent=isReset?"Listo: partida reiniciada.":"¡Juego iniciado!";try{localStorage.setItem(KEYSTORE,code)}catch(e){}resetT=0;try{if(mode==="play")await refresh();else await pollLobby()}catch(e){}}
+      if(r.ok){m.textContent=isReset?"Listo: partida reiniciada.":"¡Juego iniciado!";try{localStorage.setItem(KEYSTORE,code)}catch(e){}await checkReset(true);try{if(mode==="play")await refresh();else await pollLobby()}catch(e){}}
       else{if(r.status===403){try{localStorage.removeItem(KEYSTORE)}catch(e){}}m.textContent=(r.status===403?"Clave incorrecta.":"No se pudo ("+r.status+").")}
     }catch(e){m.textContent="Sin conexión."}
     $("admBtn").disabled=$("admStart").disabled=false;
