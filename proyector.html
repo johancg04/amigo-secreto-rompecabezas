@@ -18,7 +18,8 @@ li.top{background:#f4b942;color:#1b1b1b;font-weight:800}.pos{width:2em}.nm{flex:
 #spin{font:inherit;font-weight:800;font-size:clamp(16px,2vw,26px);padding:12px 26px;border:0;border-radius:14px;background:#d63a2f;color:#fff;cursor:pointer;box-shadow:0 4px 0 #8f241c}
 #spin:disabled{opacity:.6;cursor:default}
 #winner{margin-top:12px;font-size:clamp(22px,3vw,44px);font-weight:800;color:#f4b942;min-height:1.3em}
-#adm{position:fixed;left:10px;bottom:10px;display:flex;gap:8px;align-items:center;background:#000a;padding:8px 10px;border-radius:10px;font:14px system-ui,sans-serif;color:#fff;z-index:3000}#adm[hidden]{display:none}#adm input{padding:6px 8px;border-radius:6px;border:0;width:120px}#adm button{padding:6px 10px;border-radius:6px;border:0;background:#d63a2f;color:#fff;font-weight:700;cursor:pointer}#pl{display:flex;flex-wrap:wrap;gap:10px;list-style:none;padding:0;margin:14px 0 0}
+#admTog{position:fixed;left:10px;bottom:10px;width:38px;height:38px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:20px;cursor:pointer;opacity:.3;z-index:3000}#admTog:hover,#admTog:focus-visible{opacity:1}#admTog[hidden]{display:none}
+#adm{position:fixed;left:58px;bottom:10px;display:flex;gap:8px;align-items:center;background:#000a;padding:8px 10px;border-radius:10px;font:14px system-ui,sans-serif;color:#fff;z-index:3000}#adm[hidden]{display:none}#adm input{padding:6px 8px;border-radius:6px;border:0;width:120px}#adm button{padding:6px 10px;border-radius:6px;border:0;background:#d63a2f;color:#fff;font-weight:700;cursor:pointer}#pl{display:flex;flex-wrap:wrap;gap:10px;list-style:none;padding:0;margin:14px 0 0}
 #pl li{display:block;margin:0;padding:8px 18px;border-radius:999px;background:#ffffff1f;font-size:clamp(16px,2.2vw,30px);font-weight:700;animation:plpop .5s cubic-bezier(.2,.9,.2,1) both}
 @keyframes plpop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
 #cdo{position:fixed;inset:0;z-index:2500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(ellipse at 50% 40%,#2a5a43 0%,#0a1c14 75%);text-align:center}
@@ -31,6 +32,7 @@ li.top{background:#f4b942;color:#1b1b1b;font-weight:800}.pos{width:2em}.nm{flex:
 <main><h1 id="ttl">🎄 Sala de espera</h1><h2 id="pz"></h2><section id="lobbyBox"><p id="plCount" class="empty">Esperando jugadores…</p><ul id="pl"></ul></section><ol id="lb" hidden></ol><p class="empty" id="msg" hidden>Nadie lo ha armado todavía…</p>
 <section id="tie" hidden><h3>🎡 ¡Empate!</h3><p id="tieTxt"></p><div id="wheelBox"><div id="pin"></div><canvas id="wheel" width="720" height="720"></canvas></div><button id="spin" type="button">Girar la ruleta</button><div id="winner" aria-live="polite"></div></section></main>
 <div id="cdo" hidden><div id="cdt"></div><div id="cdn"></div></div>
+<button id="admTog" type="button" aria-label="Controles del anfitrión" title="Controles">⚙</button>
 <div id="adm" hidden><input id="admKey" type="password" placeholder="Clave" autocomplete="off" aria-label="Clave de administrador"><button id="admStart" type="button">▶ Iniciar juego</button><button id="admBtn" type="button">Reiniciar partida</button><span id="admMsg" aria-live="polite"></span></div>
 
 <script>document.write('<script src="config.js?t='+Date.now()+'"><\/script>')</script>
@@ -203,8 +205,12 @@ if(demo!==null){
   loop();
 }
 
-if(new URLSearchParams(location.search).has("admin")){
-  $("adm").hidden=false;
+{
+  const KEYSTORE="adm-key";
+  try{$("admKey").value=localStorage.getItem(KEYSTORE)||""}catch(e){}
+  const openAdm=o=>{$("adm").hidden=!o;$("admTog").textContent=o?"✕":"⚙"};
+  openAdm(new URLSearchParams(location.search).has("admin"));
+  $("admTog").addEventListener("click",()=>openAdm($("adm").hidden));
   const rid=()=>(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());
   async function adminAct(kind){
     const code=$("admKey").value.trim(),m=$("admMsg"),isReset=kind==="resets";
@@ -219,8 +225,8 @@ if(new URLSearchParams(location.search).has("admin")){
     ]};
     try{
       const r=await fetch(DB+":commit?key="+encodeURIComponent(C.firebaseKey),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-      if(r.ok){m.textContent=isReset?"Listo: partida reiniciada.":"¡Juego iniciado!";$("admKey").value="";resetT=0;try{if(mode==="play")await refresh();else await pollLobby()}catch(e){}}
-      else m.textContent=(r.status===403?"Clave incorrecta.":"No se pudo ("+r.status+").");
+      if(r.ok){m.textContent=isReset?"Listo: partida reiniciada.":"¡Juego iniciado!";try{localStorage.setItem(KEYSTORE,code)}catch(e){}resetT=0;try{if(mode==="play")await refresh();else await pollLobby()}catch(e){}}
+      else{if(r.status===403){try{localStorage.removeItem(KEYSTORE)}catch(e){}}m.textContent=(r.status===403?"Clave incorrecta.":"No se pudo ("+r.status+").")}
     }catch(e){m.textContent="Sin conexión."}
     $("admBtn").disabled=$("admStart").disabled=false;
   }
