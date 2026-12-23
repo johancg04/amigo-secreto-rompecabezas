@@ -454,7 +454,7 @@ async function watchStart(run,first){
       }
     }
   }catch(e){}
-  if(run===lobbyRun)lobbyTimer=setTimeout(()=>watchStart(run),2000);
+  if(run===lobbyRun)lobbyTimer=setTimeout(()=>watchStart(run),3000);
 }
 function runCountdown(){
   clearInterval(cdTimer);
@@ -494,7 +494,7 @@ function renderLb(){
 let resetAt="",resetT=0,resetKnown=false,resetP=null;
 function checkReset(force){
   if(resetP)return resetP;
-  if(!force&&resetKnown&&Date.now()-resetT<12000)return Promise.resolve();
+  if(!force&&resetKnown&&Date.now()-resetT<(phase==="lobby"?30000:12000))return Promise.resolve();
   resetP=(async()=>{
     try{
       const r=await fetch(DB+":runQuery?key="+encodeURIComponent(KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{from:[{collectionId:"resets"}],orderBy:[{field:{fieldPath:"at"},direction:"DESCENDING"}],limit:1}})});
@@ -547,7 +547,7 @@ function checkReveal(){
 }
 function connect(){
   if(!live){$("lbMsg").textContent="La tabla en vivo está desactivada. Muéstrale tu pantalla final a "+C.hostName+" para reclamar el premio.";return}
-  const loop=async()=>{if(!document.hidden)await refresh();setTimeout(loop,revealed?15000:4000)};
+  const loop=async()=>{if(!document.hidden&&phase!=="lobby")await refresh();setTimeout(loop,revealed?15000:4000)};
   loop();
 }
 

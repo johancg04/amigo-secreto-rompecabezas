@@ -204,7 +204,7 @@ if(demo!==null){
   setMode("lobby");
   const loop=async()=>{
     if(!document.hidden){try{if(mode==="lobby")await pollLobby();else if(mode==="play")await refresh()}catch(e){}}
-    setTimeout(loop,mode==="lobby"?3000:mode==="countdown"?1000:(revealed?15000:4000));
+    setTimeout(loop,mode==="lobby"?5000:mode==="countdown"?1000:(revealed?15000:4000));
   };
   loop();
 }
