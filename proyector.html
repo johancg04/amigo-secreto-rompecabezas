@@ -113,7 +113,7 @@ function checkReset(force){
   return resetP;
 }
 function onReset(){
-  revealed=false;cur=[];seen=new Set();plKey="";
+  revealed=false;cur=[];seen=new Set();plKey="";plist=[];lastJoin="";fullT=0;startT=0;
   try{if(window.Reveal)Reveal.hide()}catch(e){}
   clearInterval(cdTimer);$("cdo").hidden=true;$("pl").textContent="";$("plCount").textContent="Esperando jugadores…";
   setMode("lobby");
@@ -158,27 +158,38 @@ async function runQ(sq){
   if(!r.ok)throw 0;return r.json();
 }
 const after=f=>resetAt?{fieldFilter:{field:{fieldPath:f},op:"GREATER_THAN",value:{timestampValue:resetAt}}}:undefined;
-async function pollLobby(){
-  await checkReset();
-  if(mode!=="lobby"||!resetKnown)return;
-  const round=resetAt;
-  const t0=Date.now();
-  const sq={from:[{collectionId:"starts"}],orderBy:[{field:{fieldPath:"at"},direction:"ASCENDING"}],limit:1};
+let plist=[],lastJoin="",fullT=0,startT=0;
+async function checkStart(round){
+  const t0=Date.now(),sq={from:[{collectionId:"starts"}],orderBy:[{field:{fieldPath:"at"},direction:"ASCENDING"}],limit:1};
   if(resetAt)sq.where=after("at");
   const rows=await runQ(sq),t1=Date.now();
   const d=rows.find(x=>x.document),rt=(rows.find(x=>x.readTime)||{}).readTime;
   if(round!==resetAt||mode!=="lobby")return;
-  if(d&&rt){srvOff=Date.parse(rt)-(t0+t1)/2;startTarget=Date.parse(d.document.fields.at.timestampValue)+START_DELAY;beginCountdown();return}
-  const pq={from:[{collectionId:"players"}],orderBy:[{field:{fieldPath:"joinedAt"},direction:"ASCENDING"}],limit:60};
-  if(resetAt)pq.where=after("joinedAt");
-  const docs=(await runQ(pq)).filter(x=>x.document).map(x=>({id:x.document.name.split("/").pop(),name:((x.document.fields.name&&x.document.fields.name.stringValue)||"Alguien").slice(0,30)}));
+  if(d&&rt){srvOff=Date.parse(rt)-(t0+t1)/2;startTarget=Date.parse(d.document.fields.at.timestampValue)+START_DELAY;beginCountdown()}
+}
+async function checkPlayers(round){
+  // solo pide los jugadores nuevos; cada 15 s revisa la lista completa
+  const full=!lastJoin||Date.now()-fullT>15000;
+  const from=full?resetAt:lastJoin;
+  const pq={from:[{collectionId:"players"}],orderBy:[{field:{fieldPath:"joinedAt"},direction:"ASCENDING"}],limit:100};
+  if(from)pq.where={fieldFilter:{field:{fieldPath:"joinedAt"},op:"GREATER_THAN",value:{timestampValue:from}}};
+  const docs=(await runQ(pq)).filter(x=>x.document).map(x=>({id:x.document.name.split("/").pop(),at:x.document.fields.joinedAt.timestampValue,name:((x.document.fields.name&&x.document.fields.name.stringValue)||"Alguien").slice(0,30)}));
   if(round!==resetAt)return;
-  const key=docs.map(x=>x.id).join("|");
+  if(full)fullT=Date.now();
+  docs.forEach(x=>{if(!plist.some(y=>y.id===x.id))plist.push(x)});
+  if(docs.length)lastJoin=docs[docs.length-1].at;
+  const key=plist.map(x=>x.id).join("|");
   if(key===plKey)return;plKey=key;
-  const ul=$("pl");ul.textContent="";
-  docs.forEach(x=>{const li=document.createElement("li");li.textContent=x.name;if(seen.has(x.id))li.style.animation="none";ul.appendChild(li)});
-  docs.forEach(x=>seen.add(x.id));
-  $("plCount").textContent=docs.length?docs.length+(docs.length===1?" jugador listo":" jugadores listos"):"Esperando jugadores…";
+  const ul=$("pl");
+  plist.forEach(x=>{if(seen.has(x.id))return;seen.add(x.id);const li=document.createElement("li");li.textContent=x.name;ul.appendChild(li)});
+  $("plCount").textContent=plist.length+(plist.length===1?" jugador listo":" jugadores listos");
+}
+async function pollLobby(){
+  await checkReset();
+  if(mode!=="lobby"||!resetKnown)return;
+  const round=resetAt,jobs=[checkPlayers(round)];
+  if(Date.now()-startT>2500){startT=Date.now();jobs.push(checkStart(round))}
+  await Promise.all(jobs);
 }
 function enterPlay(){setMode("play");refresh()}
 function beginCountdown(){
@@ -204,7 +215,7 @@ if(demo!==null){
   setMode("lobby");
   const loop=async()=>{
     if(!document.hidden){try{if(mode==="lobby")await pollLobby();else if(mode==="play")await refresh()}catch(e){}}
-    setTimeout(loop,mode==="lobby"?5000:mode==="countdown"?1000:(revealed?15000:4000));
+    setTimeout(loop,mode==="lobby"?1000:mode==="countdown"?1000:(revealed?15000:4000));
   };
   loop();
 }
@@ -229,7 +240,7 @@ if(demo!==null){
     ]};
     try{
       const r=await fetch(DB+":commit?key="+encodeURIComponent(C.firebaseKey),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-      if(r.ok){m.textContent=isReset?"Listo: partida reiniciada.":"¡Juego iniciado!";try{localStorage.setItem(KEYSTORE,code)}catch(e){}await checkReset(true);try{if(mode==="play")await refresh();else await pollLobby()}catch(e){}}
+      if(r.ok){m.textContent=isReset?"Listo: partida reiniciada.":"¡Juego iniciado!";try{localStorage.setItem(KEYSTORE,code)}catch(e){}await checkReset(true);startT=0;try{if(mode==="play")await refresh();else await pollLobby()}catch(e){}}
       else{if(r.status===403){try{localStorage.removeItem(KEYSTORE)}catch(e){}}m.textContent=(r.status===403?"Clave incorrecta.":"No se pudo ("+r.status+").")}
     }catch(e){m.textContent="Sin conexión."}
     $("admBtn").disabled=$("admStart").disabled=false;

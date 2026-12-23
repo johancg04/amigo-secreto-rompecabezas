@@ -76,6 +76,12 @@ input[type=text]:focus{border-color:var(--gold);outline:none;box-shadow:0 0 0 3p
     <p class="sample" id="sample" hidden>Modo de prueba: todavía no se cargó la foto real, por eso ves una imagen de ejemplo.</p>
   </section>
 
+  <section id="restart" class="card" hidden style="text-align:center">
+    <div style="font-size:3.4rem" aria-hidden="true">🔄</div>
+    <h2>La partida se reinició</h2>
+    <p>Actualiza la página y vuelve a entrar con tu nombre para jugar la nueva partida.</p>
+    <button class="btn block" id="reload" type="button">Actualizar y volver a entrar</button>
+  </section>
   <section id="lobby" class="card" hidden>
     <div class="lobbyem" aria-hidden="true">⏳</div>
     <h2 id="lobbyTitle">¡Ya estás dentro!</h2>
@@ -214,7 +220,7 @@ function loadImage(){
 }
 
 /* ---------- pantallas ---------- */
-function show(p){phase=p;lobbyRun++;clearTimeout(lobbyTimer);clearInterval(cdTimer);for(const id of["intro","lobby","game","win"])$(id).hidden=id!==p;window.scrollTo({top:0})}
+function show(p){phase=p;lobbyRun++;clearTimeout(lobbyTimer);clearInterval(cdTimer);for(const id of["intro","lobby","game","win","restart"])$(id).hidden=id!==p;window.scrollTo({top:0})}
 const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const tod=t=>new Date(t).toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
 
@@ -469,6 +475,7 @@ function runCountdown(){
   step();cdTimer=setInterval(step,100);
 }
 
+$("reload").addEventListener("click",()=>location.replace(location.pathname+"?r="+Date.now()));
 $("go").addEventListener("click",start);
 $("nm").addEventListener("keydown",e=>{if(e.key==="Enter")start()});
 $("quit").addEventListener("click",()=>{clearInterval(timerId);show("intro")});
@@ -494,7 +501,7 @@ function renderLb(){
 let resetAt="",resetT=0,resetKnown=false,resetP=null;
 function checkReset(force){
   if(resetP)return resetP;
-  if(!force&&resetKnown&&Date.now()-resetT<(phase==="lobby"?30000:12000))return Promise.resolve();
+  if(!force&&resetKnown&&Date.now()-resetT<10000)return Promise.resolve();
   resetP=(async()=>{
     try{
       const r=await fetch(DB+":runQuery?key="+encodeURIComponent(KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{from:[{collectionId:"resets"}],orderBy:[{field:{fieldPath:"at"},direction:"DESCENDING"}],limit:1}})});
@@ -513,7 +520,7 @@ function onReset(){
   revealed=false;lastDocs=[];
   try{if(window.Reveal)Reveal.hide()}catch(e){}
   renderLb();
-  if(phase!=="intro"&&name){clearInterval(timerId);enterLobby()}
+  if(phase!=="intro"&&name){clearInterval(timerId);drag=null;show("restart")}
 }
 async function refresh(){
   try{
